@@ -59,24 +59,25 @@ async function listSubagentModels(
   if (llm === undefined) {
     throw new ToolContextUnavailableError('cannot discover child LLM routes because the `llm` service is unavailable')
   }
-  if (request.model !== undefined && request.provider === undefined) {
+  const reqProvider = request.provider !== undefined && request.provider.trim().length === 0 ? undefined : request.provider
+  const reqModel = request.model !== undefined && request.model.trim().length === 0 ? undefined : request.model
+  if (reqModel !== undefined && reqProvider === undefined) {
     throw new ToolArgsError(['`model` requires `provider`'])
   }
-  if (request.provider === undefined) {
+  if (reqProvider === undefined) {
     const providers = llm.listProviders()
       .filter(provider => policy.routes.some(route => route.provider === provider.id))
     return providers.length === 0
       ? '(no LLM providers)'
       : providers.map(provider => `${provider.id} — ${provider.name}`).join('\n')
   }
-  if (request.provider.length === 0) throw new ToolArgsError(['`provider` must be non-empty'])
-  const allowedRoutes = policy.routes.filter(route => route.provider === request.provider)
+  const allowedRoutes = policy.routes.filter(route => route.provider === reqProvider)
   const [firstRoute] = allowedRoutes
   if (firstRoute === undefined) {
-    throw new SubagentError(`LLM provider "${request.provider}" is not allowed for this Session`, 'MODEL_ROUTE_NOT_ALLOWED')
+    throw new SubagentError(`LLM provider "${reqProvider}" is not allowed for this Session`, 'MODEL_ROUTE_NOT_ALLOWED')
   }
-  const provider = registeredProvider(llm, policy, request.provider)
-  if (request.model === undefined) {
+  const provider = registeredProvider(llm, policy, reqProvider)
+  if (reqModel === undefined) {
     const models = selectionEnabled
       ? (await llm.listModels(provider.id)).filter(model => allowedRoutes.some(route => route.model === model.id))
       : [await llm.resolveModelInfo(provider.id, firstRoute.model, signal)]
@@ -85,11 +86,10 @@ async function listSubagentModels(
       ? `(no advertised models for ${provider.id})`
       : models.map(model => modelLine(provider.id, model)).join('\n')
   }
-  if (request.model.length === 0) throw new ToolArgsError(['`model` must be non-empty'])
-  if (!allowedRoutes.some(route => route.model === request.model)) {
-    throw new SubagentError(`child LLM route "${provider.id}/${request.model}" is not allowed for this Session`, 'MODEL_ROUTE_NOT_ALLOWED')
+  if (!allowedRoutes.some(route => route.model === reqModel)) {
+    throw new SubagentError(`child LLM route "${provider.id}/${reqModel}" is not allowed for this Session`, 'MODEL_ROUTE_NOT_ALLOWED')
   }
-  const model = await llm.resolveModelInfo(provider.id, request.model, signal)
+  const model = await llm.resolveModelInfo(provider.id, reqModel, signal)
   const efforts = model.reasoning?.efforts.map(effort => (
     `${effort.id}${model.reasoning?.defaultEffort === effort.id ? ' (default)' : ''} — ${effort.name}`
     + (effort.description === undefined ? '' : `: ${effort.description}`)

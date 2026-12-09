@@ -435,15 +435,22 @@ describe('dsh-tool-subagent model selection', () => {
   })
 
   it.each([
-    { provider: '', model: 'fast-model', expected: '`provider` must be non-empty' },
-    { provider: 'alpha', model: '', expected: '`model` must be non-empty' },
-    { reasoning_effort: '', expected: '`reasoning_effort` must be non-empty' },
-  ])('rejects empty model-facing values', async ({ expected, ...selection }) => {
+    { provider: '', model: 'fast-model', expected: '`provider` and `model` must be supplied together' },
+    { provider: 'alpha', model: '', expected: '`provider` and `model` must be supplied together' },
+  ])('treats empty model-facing values as omitted', async ({ expected, ...selection }) => {
     const ctx = await setup({ provider: 'mock', withModelSelection: true })
     const result = await callSubagent(ctx, { description: 'empty route', prompt: 'do it', ...selection })
     expect(result.isError).toBe(true)
     expect(text(result)).toContain(expected)
     expect(result.error?.info).toEqual({ name: 'ToolArgsError', code: 'INVALID_ARGS' })
+  })
+
+  it('inherits parent route when provider, model, and reasoning_effort are all empty strings', async () => {
+    const ctx = await setup({ provider: 'mock', withModelSelection: true })
+    const result = await callSubagent(ctx, {
+      description: 'empty route defaults', prompt: 'do it', provider: '', model: '', reasoning_effort: '',
+    })
+    expect(result.isError).toBe(false)
   })
 
   it('uses the LLM runtime for provider and reasoning-effort validation before child creation', async () => {

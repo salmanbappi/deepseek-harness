@@ -71,22 +71,30 @@ export interface DelegationModelRequest {
   readonly reasoning_effort?: string
 }
 
+/** Normalize empty/whitespace-only model-facing route strings to undefined (strict JSON callers emit `""` for omitted fields). */
+function normalizeRequest(request: DelegationModelRequest): DelegationModelRequest {
+  const clean = (value: string | undefined): string | undefined =>
+    value !== undefined && value.trim().length === 0 ? undefined : value
+  const provider = clean(request.provider)
+  const model = clean(request.model)
+  const reasoningEffort = clean(request.reasoning_effort)
+  return {
+    ...provider === undefined ? {} : { provider },
+    ...model === undefined ? {} : { model },
+    ...reasoningEffort === undefined ? {} : { reasoning_effort: reasoningEffort },
+  }
+}
+
 /**
  * Whether a call explicitly selects any child LLM value.
  * @param request - Model-facing route fields from the tool call.
  * @returns Whether at least one route or effort field is present.
  */
 export function hasDelegationModelRequest(request: DelegationModelRequest): boolean {
-  return request.provider !== undefined
-    || request.model !== undefined
-    || request.reasoning_effort !== undefined
-}
-
-/** Reject an empty model-facing route value at the tool JSON boundary. */
-function assertNonEmpty(value: string | undefined, field: keyof DelegationModelRequest): void {
-  if (value !== undefined && value.length === 0) {
-    throw new ToolArgsError([`child LLM \`${field}\` must be non-empty`])
-  }
+  const normalized = normalizeRequest(request)
+  return normalized.provider !== undefined
+    || normalized.model !== undefined
+    || normalized.reasoning_effort !== undefined
 }
 
 /**
@@ -101,22 +109,20 @@ function assertNonEmpty(value: string | undefined, field: keyof DelegationModelR
  * @returns Child Agent options, preserving omission when no layer contributes one.
  * @throws {SubagentError} `MODEL_SELECTION_DISABLED` when this tool instance
  *   forbids selection, or `MODEL_ROUTE_NOT_ALLOWED` when the Session does not allow the route.
- * @throws {ToolArgsError} when a field is empty or `provider` and `model` are not supplied together.
+ * @throws {ToolArgsError} when `provider` and `model` are not supplied together.
  */
 export function requestedAgentOptions(
   configured: AgentOptions | undefined,
-  request: DelegationModelRequest,
+  rawRequest: DelegationModelRequest,
   enabled: boolean,
   policy: ModelSelectionPolicy | undefined,
   parentOptions: AgentOptions,
 ): AgentOptions | undefined {
+  const request = normalizeRequest(rawRequest)
   if (!hasDelegationModelRequest(request)) return configured
   if (!enabled) {
     throw new SubagentError('child model selection is disabled for this tool instance', 'MODEL_SELECTION_DISABLED')
   }
-  assertNonEmpty(request.provider, 'provider')
-  assertNonEmpty(request.model, 'model')
-  assertNonEmpty(request.reasoning_effort, 'reasoning_effort')
   if (request.provider === undefined || request.model === undefined) {
     throw new ToolArgsError([request.reasoning_effort === undefined
       ? 'child LLM `provider` and `model` must be supplied together'
