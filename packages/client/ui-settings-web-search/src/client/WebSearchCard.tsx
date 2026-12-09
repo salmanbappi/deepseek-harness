@@ -32,6 +32,8 @@ type T = WebSearchCardProps['t']
 const PROVIDER_LABELS: Record<string, WebSearchSettingsLocaleKey> = {
   [PROVIDER_IDS.apiSearch]: 'providerDeepSeek',
   [PROVIDER_IDS.legacySearch]: 'providerLegacy',
+  [PROVIDER_IDS.tavilySearch]: 'providerTavily',
+  [PROVIDER_IDS.braveSearch]: 'providerBrave',
   [PROVIDER_IDS.localFetch]: 'providerLocal',
   [PROVIDER_IDS.apiFetch]: 'providerDeepSeekFetch',
 }
@@ -75,7 +77,7 @@ export function WebSearchCard(props: WebSearchCardProps) {
           description={describe(search)}
           hint={search.kind === 'deepseek'
             ? <a className={styles.link} href={t('searchGuideUrl')} target="_blank" rel="noopener noreferrer">{t('searchGuide')}</a>
-            : search.kind === 'plugin' ? t('pluginProviderHint') : undefined} />
+            : search.kind === 'plugin' && state.tavily === undefined && state.brave === undefined ? t('pluginProviderHint') : undefined} />
         {search.kind === 'deepseek' && (
           <div className={styles.panel}>
             <SettingsValueField id="plugin-config-web-search-count" label={t('count')} hint={t('countHint')} numeric
@@ -110,6 +112,38 @@ export function WebSearchCard(props: WebSearchCardProps) {
               overriddenLabel={t('overridden')} resetLabel={t('reset')} invalidLabel={t('invalidMaxUses')} disabled={disabled}
               {...state.maxUses}
               onEdit={(text) => { props.edit('maxUses', text) }} onReset={() => { props.resetField('maxUses') }} />
+          </div>
+        )}
+        {state.tavily !== undefined && (
+          <div className={styles.panel}>
+            <SettingsValueField id="plugin-config-web-search-tavily-key" label={t('credential')} hint={t('pluginApiKeyHint', { env: 'TAVILY_API_KEY' })}
+              overriddenLabel={t('overridden')} resetLabel={t('reset')} invalidLabel={t('invalidNumber')} disabled={disabled}
+              {...state.tavily.apiKey}
+              onEdit={(text) => { props.edit('tavilyApiKey', text) }} onReset={() => { props.resetField('tavilyApiKey') }} />
+            <SettingsValueField id="plugin-config-web-search-tavily-url" label={t('baseUrl')} hint={t('baseUrlHint', { path: '/search' })}
+              overriddenLabel={t('overridden')} resetLabel={t('reset')} invalidLabel={t('invalidNumber')} disabled={disabled}
+              {...state.tavily.baseURL}
+              onEdit={(text) => { props.edit('tavilyBaseURL', text) }} onReset={() => { props.resetField('tavilyBaseURL') }} />
+            <SettingsValueField id="plugin-config-web-search-tavily-count" label={t('count')} hint={t('countHint')} numeric
+              overriddenLabel={t('overridden')} resetLabel={t('reset')} invalidLabel={t('invalidCount')} disabled={disabled}
+              {...state.tavily.numResults}
+              onEdit={(text) => { props.edit('tavilyNumResults', text) }} onReset={() => { props.resetField('tavilyNumResults') }} />
+          </div>
+        )}
+        {state.brave !== undefined && (
+          <div className={styles.panel}>
+            <SettingsValueField id="plugin-config-web-search-brave-key" label={t('credential')} hint={t('pluginApiKeyHint', { env: 'BRAVE_API_KEY' })}
+              overriddenLabel={t('overridden')} resetLabel={t('reset')} invalidLabel={t('invalidNumber')} disabled={disabled}
+              {...state.brave.apiKey}
+              onEdit={(text) => { props.edit('braveApiKey', text) }} onReset={() => { props.resetField('braveApiKey') }} />
+            <SettingsValueField id="plugin-config-web-search-brave-url" label={t('baseUrl')} hint={t('baseUrlHint', { path: '/web/search' })}
+              overriddenLabel={t('overridden')} resetLabel={t('reset')} invalidLabel={t('invalidNumber')} disabled={disabled}
+              {...state.brave.baseURL}
+              onEdit={(text) => { props.edit('braveBaseURL', text) }} onReset={() => { props.resetField('braveBaseURL') }} />
+            <SettingsValueField id="plugin-config-web-search-brave-count" label={t('count')} hint={t('countHint')} numeric
+              overriddenLabel={t('overridden')} resetLabel={t('reset')} invalidLabel={t('invalidCount')} disabled={disabled}
+              {...state.brave.numResults}
+              onEdit={(text) => { props.edit('braveNumResults', text) }} onReset={() => { props.resetField('braveNumResults') }} />
           </div>
         )}
       </section>

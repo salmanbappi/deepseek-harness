@@ -6,7 +6,7 @@ import type { SettingsFormLabels } from '@deepseek-ai/dsh-client-ui-primitives'
 export type WebSearchSettingsLocaleKey =
   | 'title' | 'description' | 'searchSection' | 'fetchSection'
   | 'providerDeepSeek' | 'providerLocal' | 'providerDeepSeekFetch' | 'providerMissing' | 'providerAuto'
-  | 'providerLegacy' | 'legacyKeyHint' | 'maxUses' | 'maxUsesHint' | 'invalidMaxUses'
+  | 'providerLegacy' | 'providerTavily' | 'providerBrave' | 'pluginApiKeyHint' | 'legacyKeyHint' | 'maxUses' | 'maxUsesHint' | 'invalidMaxUses'
   | 'providersFailed' | 'retry'
   | 'pluginProviderHint' | 'searchGuide' | 'searchGuideUrl'
   | 'credential' | 'apiKeySet' | 'apiKeyUnsetApi'
@@ -25,6 +25,9 @@ export const en: Record<WebSearchSettingsLocaleKey, string> = {
   fetchSection: 'Web fetch provider',
   providerDeepSeek: 'DeepSeek Search API',
   providerLegacy: 'DeepSeek (legacy)',
+  providerTavily: 'Tavily Search',
+  providerBrave: 'Brave Search',
+  pluginApiKeyHint: 'API key for this provider (or set {env} in the environment).',
   legacyKeyHint: 'Uses the signed-in account on account-model requests; otherwise uses this API key ({ref}), shared with Models by default.',
   maxUses: 'Maximum searches per request',
   maxUsesHint: 'Maximum server-side searches per Messages request: a positive integer, default 5.',
@@ -72,6 +75,9 @@ export const zh: Record<WebSearchSettingsLocaleKey, string> = {
   fetchSection: '网页获取提供方',
   providerDeepSeek: 'DeepSeek Search API',
   providerLegacy: 'DeepSeek（旧版）',
+  providerTavily: 'Tavily 搜索',
+  providerBrave: 'Brave 搜索',
+  pluginApiKeyHint: '该提供方的 API 密钥（或在环境变量中设置 {env}）。',
   legacyKeyHint: '账号模型发起的请求使用已登录账号；其他请求使用此 API Key（{ref}），默认与「模型」页共用',
   maxUses: '单次请求最多搜索次数',
   maxUsesHint: '每次 Messages 请求允许的服务端搜索次数上限，须为正整数，默认 5',
@@ -128,6 +134,9 @@ export const ja = {
   'fetchSection': 'Web 取得プロバイダー',
   'providerDeepSeek': 'DeepSeek Search API',
   'providerLegacy': 'DeepSeek（旧版）',
+  'providerTavily': 'Tavily Search',
+  'providerBrave': 'Brave Search',
+  'pluginApiKeyHint': 'このプロバイダーの API キー（または環境変数 {env}）。',
   'legacyKeyHint': 'アカウントモデルのリクエストではログイン中のアカウントを使い、それ以外ではこの API キー（{ref}、既定ではモデル設定と共有）を使います。',
   'maxUses': 'リクエストごとの最大検索回数',
   'maxUsesHint': 'Messages リクエストごとのサーバー側検索回数の上限です。正の整数で、既定値は 5 です。',
@@ -175,6 +184,9 @@ export const es = {
   fetchSection: 'Proveedor de obtención web',
   providerDeepSeek: 'DeepSeek Search API',
   providerLegacy: 'DeepSeek (heredado)',
+  providerTavily: 'Tavily Search',
+  providerBrave: 'Brave Search',
+  pluginApiKeyHint: 'Clave de API de este proveedor (o configure {env}).',
   legacyKeyHint: 'Las solicitudes del modelo de cuenta usan la cuenta conectada; las demás usan esta clave API ({ref}), compartida con Modelos de forma predeterminada.',
   maxUses: 'Búsquedas máximas por solicitud',
   maxUsesHint: 'Máximo de búsquedas del servidor por solicitud Messages: entero positivo, predeterminado 5.',
@@ -222,6 +234,9 @@ export const fr = {
   fetchSection: 'Fournisseur de récupération web',
   providerDeepSeek: 'DeepSeek Search API',
   providerLegacy: 'DeepSeek (ancienne version)',
+  providerTavily: 'Tavily Search',
+  providerBrave: 'Brave Search',
+  pluginApiKeyHint: 'Clé API de ce fournisseur (ou définissez {env}).',
   legacyKeyHint: 'Les requêtes du modèle de compte utilisent le compte connecté ; les autres utilisent cette clé API ({ref}), partagée avec Modèles par défaut.',
   maxUses: 'Recherches maximales par requête',
   maxUsesHint: 'Maximum de recherches côté serveur par requête Messages : entier positif, 5 par défaut.',
@@ -269,6 +284,9 @@ export const de = {
   fetchSection: 'Anbieter für Webabruf',
   providerDeepSeek: 'DeepSeek Search API',
   providerLegacy: 'DeepSeek (Legacy)',
+  providerTavily: 'Tavily Search',
+  providerBrave: 'Brave Search',
+  pluginApiKeyHint: 'API-Schlüssel für diesen Anbieter (oder {env} in der Umgebung setzen).',
   legacyKeyHint: 'Kontomodellanfragen verwenden das angemeldete Konto; andere verwenden diesen API-Schlüssel ({ref}), standardmäßig mit Modelle geteilt.',
   maxUses: 'Maximale Suchen pro Anfrage',
   maxUsesHint: 'Maximale serverseitige Suchen pro Messages-Anfrage: positive Ganzzahl, Standard 5.',
@@ -316,6 +334,9 @@ export const ru = {
   fetchSection: 'Поставщик загрузки веб-страниц',
   providerDeepSeek: 'DeepSeek Search API',
   providerLegacy: 'DeepSeek (прежняя версия)',
+  providerTavily: 'Tavily Search',
+  providerBrave: 'Brave Search',
+  pluginApiKeyHint: 'API-ключ этого поставщика (или задайте {env}).',
   legacyKeyHint: 'Запросы модели аккаунта используют активный аккаунт; остальные — этот ключ API ({ref}), по умолчанию общий с настройками моделей.',
   maxUses: 'Максимум поисков на запрос',
   maxUsesHint: 'Максимум серверных поисков на запрос Messages: положительное целое, по умолчанию 5.',
@@ -363,6 +384,9 @@ export const pt = {
   fetchSection: 'Provedor de obtenção na web',
   providerDeepSeek: 'DeepSeek Search API',
   providerLegacy: 'DeepSeek (legado)',
+  providerTavily: 'Tavily Search',
+  providerBrave: 'Brave Search',
+  pluginApiKeyHint: 'Chave de API deste provedor (ou defina {env}).',
   legacyKeyHint: 'Pedidos do modelo de conta usam a conta conectada; os demais usam esta chave API ({ref}), compartilhada com Modelos por padrão.',
   maxUses: 'Máximo de pesquisas por pedido',
   maxUsesHint: 'Máximo de pesquisas no servidor por pedido Messages: inteiro positivo, padrão 5.',

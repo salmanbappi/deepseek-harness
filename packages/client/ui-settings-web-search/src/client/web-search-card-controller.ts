@@ -46,11 +46,17 @@ export const WEB_SEARCH_NS = 'web-search-deepseek'
 export const WEB_API_NS = 'web-deepseek-api'
 /** Namespace of the web service's provider selection. */
 export const WEB_NS = 'web'
+/** Namespace of the Tavily search plugin. */
+export const WEB_TAVILY_NS = 'web-search-tavily'
+/** Namespace of the Brave search plugin. */
+export const WEB_BRAVE_NS = 'web-search-brave'
 
 /** Provider ids of the official providers whose settings this page edits. */
 export const PROVIDER_IDS = {
   apiSearch: 'deepseek-search-api',
   legacySearch: 'deepseek-official',
+  tavilySearch: 'tavily',
+  braveSearch: 'brave',
   localFetch: 'http',
   apiFetch: 'deepseek-fetch-api',
 } as const
@@ -71,7 +77,24 @@ const DEFAULT_API_KEY_REF = 'DEEPSEEK_API_KEY'
 const API_KEY_FIELD = 'legacyApiKey'
 
 /** Settings-section fields the face edits as text. */
-export type WebSectionField = 'count' | 'messagesBaseURL' | 'maxUses'
+export type WebSectionField =
+  | 'count' | 'messagesBaseURL' | 'maxUses'
+  | 'tavilyApiKey' | 'tavilyBaseURL' | 'tavilyNumResults'
+  | 'braveApiKey' | 'braveBaseURL' | 'braveNumResults'
+
+/** Settings for third-party search plugins (`web-search-tavily`, `web-search-brave`). */
+export interface WebPluginSearchSettings {
+  apiKey?: string
+  baseURL?: string
+  numResults?: number
+}
+
+/** Inline fields for a third-party search plugin. */
+export interface WebPluginSearchFields {
+  apiKey: SettingsFieldState
+  baseURL: SettingsFieldState
+  numResults: SettingsFieldState
+}
 
 /** The legacy key control. */
 export type WebApiKeyField = 'legacyApiKey'
@@ -196,6 +219,10 @@ export interface WebSearchCardState extends SettingsFormShell {
   maxUses: SettingsFieldState
   /** Legacy key control, present only while the legacy provider is selected. */
   legacyKey: WebApiKeyState | undefined
+  /** Tavily plugin settings, present when Tavily is selected and mounted. */
+  tavily?: WebPluginSearchFields | undefined
+  /** Brave plugin settings, present when Brave is selected and mounted. */
+  brave?: WebPluginSearchFields | undefined
 }
 
 /** The registration-side face the page's slot entry injects. */
@@ -237,6 +264,10 @@ export interface WebSearchCardScopes {
   api: SettingsFormScope<WebApiSettings>
   /** Legacy Messages search settings. */
   legacy: SettingsFormScope<WebLegacySettings>
+  /** Tavily search plugin settings, when mounted. */
+  tavily?: SettingsFormScope<WebPluginSearchSettings>
+  /** Brave search plugin settings, when mounted. */
+  brave?: SettingsFormScope<WebPluginSearchSettings>
 }
 
 /** What the credentials domain last reported for the legacy key control. */
@@ -257,6 +288,8 @@ export class WebSearchCardController {
   private readonly selection: SettingsFormModel<WebProviderSelection>
   private readonly api: SettingsFormModel<WebApiSettings>
   private readonly legacy: SettingsFormModel<WebLegacySettings>
+  private readonly tavily: SettingsFormModel<WebPluginSearchSettings> | undefined
+  private readonly brave: SettingsFormModel<WebPluginSearchSettings> | undefined
   private readonly store: SnapshotStore<WebSearchCardState>
   private readonly unsubscribe: (() => void)[]
   private credential: CredentialState
@@ -309,10 +342,28 @@ export class WebSearchCardController {
         return Number.isInteger(value) && value >= 1 ? { kind: 'set', value } : undefined
       } },
     ])
+    const pluginForm = (scope: SettingsFormScope<WebPluginSearchSettings> | undefined, maxResults: number) =>
+      scope === undefined
+        ? undefined
+        : new SettingsFormModel(scope, [
+          settingsTextField('apiKey'),
+          settingsTextField('baseURL'),
+          {
+            ...settingsNumberField('numResults'),
+            parse: (text) => {
+              if (text.trim() === '') return { kind: 'clear' }
+              const value = Number(text)
+              return Number.isInteger(value) && value >= 1 && value <= maxResults ? { kind: 'set', value } : undefined
+            },
+          },
+        ])
+    this.tavily = pluginForm(scopes.tavily, 50)
+    this.brave = pluginForm(scopes.brave, 20)
     this.selectionServed = this.selection.shell().available
     this.store = createSnapshotStore(this.projection())
+    const pluginForms = [this.tavily, this.brave].filter((f): f is SettingsFormModel<WebPluginSearchSettings> => f !== undefined)
     this.unsubscribe = [
-      ...[this.selection, this.api, this.legacy].map(form => form.bind(() => form.shell()).subscribe(() => { this.publish() })),
+      ...[this.selection, this.api, this.legacy, ...pluginForms].map(form => form.bind(() => form.shell()).subscribe(() => { this.publish() })),
       ...[scopes.web, scopes.api, scopes.legacy].map(scope => scope.subscribe(() => { this.queueCredentialRead() })),
       scopes.web.subscribe(() => {
         // The provider list comes from the web service; a Host that starts
@@ -432,7 +483,8 @@ export class WebSearchCardController {
 
   private projection(): WebSearchCardState {
     const primary = this.selection.shell()
-    const served = [primary, this.api.shell(), this.legacy.shell()].filter(item => item.available)
+    const pluginShells = [this.tavily?.shell(), this.brave?.shell()].filter((s): s is SettingsFormShell => s !== undefined)
+    const served = [primary, this.api.shell(), this.legacy.shell(), ...pluginShells].filter(item => item.available)
     const shell: SettingsFormShell = {
       available: primary.available,
       writable: served.every(item => item.writable),
@@ -466,6 +518,12 @@ export class WebSearchCardController {
       messagesBaseURL: this.legacy.field('baseURL'),
       maxUses: this.legacy.field('maxUses'),
       legacyKey: this.keyShown() ? { ...this.selection.field(API_KEY_FIELD), ...this.credential } : undefined,
+      tavily: searchSelected === PROVIDER_IDS.tavilySearch && this.tavily?.shell().available
+        ? { apiKey: this.tavily.field('apiKey'), baseURL: this.tavily.field('baseURL'), numResults: this.tavily.field('numResults') }
+        : undefined,
+      brave: searchSelected === PROVIDER_IDS.braveSearch && this.brave?.shell().available
+        ? { apiKey: this.brave.field('apiKey'), baseURL: this.brave.field('baseURL'), numResults: this.brave.field('numResults') }
+        : undefined,
     }
   }
 
@@ -581,9 +639,29 @@ export class WebSearchCardController {
           this.legacy.actions().edit(field === 'messagesBaseURL' ? 'baseURL' : field, text)
           return
         }
+        if (field === 'tavilyApiKey' || field === 'tavilyBaseURL' || field === 'tavilyNumResults') {
+          const target = field === 'tavilyApiKey' ? 'apiKey' : field === 'tavilyBaseURL' ? 'baseURL' : 'numResults'
+          this.tavily?.actions().edit(target, text)
+          return
+        }
+        if (field === 'braveApiKey' || field === 'braveBaseURL' || field === 'braveNumResults') {
+          const target = field === 'braveApiKey' ? 'apiKey' : field === 'braveBaseURL' ? 'baseURL' : 'numResults'
+          this.brave?.actions().edit(target, text)
+          return
+        }
         this.api.actions().edit(field, text)
       },
       resetField: (field) => {
+        if (field === 'tavilyApiKey' || field === 'tavilyBaseURL' || field === 'tavilyNumResults') {
+          const target = field === 'tavilyApiKey' ? 'apiKey' : field === 'tavilyBaseURL' ? 'baseURL' : 'numResults'
+          this.tavily?.actions().resetField(target)
+          return
+        }
+        if (field === 'braveApiKey' || field === 'braveBaseURL' || field === 'braveNumResults') {
+          const target = field === 'braveApiKey' ? 'apiKey' : field === 'braveBaseURL' ? 'baseURL' : 'numResults'
+          this.brave?.actions().resetField(target)
+          return
+        }
         const form = field === 'messagesBaseURL' || field === 'maxUses' ? this.legacy : this.api
         form.actions().resetField(field === 'messagesBaseURL' ? 'baseURL' : field)
       },
@@ -593,7 +671,7 @@ export class WebSearchCardController {
       resolveText: text => this.ctx.locale.resolveText(text),
       save: () => { void this.save() },
       discard: () => {
-        for (const form of [this.selection, this.api, this.legacy]) form.actions().discard()
+        for (const form of [this.selection, this.api, this.legacy, this.tavily, this.brave]) form?.actions().discard()
       },
     }
   }
@@ -636,8 +714,8 @@ export class WebSearchCardController {
   private async save(): Promise<void> {
     const state = this.projection()
     if (!state.available || state.invalid || state.saving) return
-    for (const form of [this.api, this.legacy]) {
-      if (!form.shell().available || !form.shell().dirty) continue
+    for (const form of [this.api, this.legacy, this.tavily, this.brave]) {
+      if (form === undefined || !form.shell().available || !form.shell().dirty) continue
       await form.save()
       if (form.shell().failed) return
     }
@@ -664,6 +742,6 @@ export class WebSearchCardController {
   dispose(): void {
     this.disposed = true
     for (const off of this.unsubscribe) off()
-    for (const form of [this.selection, this.api, this.legacy]) form.dispose()
+    for (const form of [this.selection, this.api, this.legacy, this.tavily, this.brave]) form?.dispose()
   }
 }
