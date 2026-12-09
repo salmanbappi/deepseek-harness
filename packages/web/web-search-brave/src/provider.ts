@@ -49,16 +49,21 @@ export function mapBraveResult(item: BraveWebResultItem): WebSearchSource | unde
 /** Search provider backed by Brave Search REST API (`/web/search`). */
 export class BraveSearchProvider implements WebSearchProvider {
   readonly id = BRAVE_PROVIDER_ID
+  private readonly getOptions: () => BraveSearchProviderOptions
 
-  constructor(private readonly options: BraveSearchProviderOptions) {}
+  constructor(options: BraveSearchProviderOptions | (() => BraveSearchProviderOptions)) {
+    this.getOptions = typeof options === 'function' ? options : () => options
+  }
 
   available(): boolean {
-    return typeof this.options.apiKey === 'string' && this.options.apiKey.trim().length > 0
+    const key = this.getOptions().apiKey
+    return typeof key === 'string' && key.trim().length > 0
   }
 
   async search(request: WebSearchRequest, signal?: AbortSignal): Promise<WebSearchResult> {
-    const count = Math.min(20, Math.max(1, request.maxResults ?? this.options.numResults ?? 5))
-    const base = (this.options.baseURL || BRAVE_DEFAULT_BASE_URL).replace(/\/+$/, '')
+    const options = this.getOptions()
+    const count = Math.min(20, Math.max(1, request.maxResults ?? options.numResults ?? 5))
+    const base = (options.baseURL || BRAVE_DEFAULT_BASE_URL).replace(/\/+$/, '')
     const url = new URL(`${base}/web/search`)
     url.searchParams.set('q', request.query)
     url.searchParams.set('count', String(count))
@@ -69,7 +74,7 @@ export class BraveSearchProvider implements WebSearchProvider {
         method: 'GET',
         headers: {
           'Accept': 'application/json',
-          'X-Subscription-Token': this.options.apiKey,
+          'X-Subscription-Token': options.apiKey,
           'User-Agent': USER_AGENT,
         },
         ...signal === undefined ? {} : { signal },

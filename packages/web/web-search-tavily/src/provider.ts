@@ -46,16 +46,21 @@ export function mapTavilyResponse(response: TavilySearchResponse): WebSearchResu
 
 export class TavilySearchProvider implements WebSearchProvider {
   readonly id = TAVILY_PROVIDER_ID
+  private readonly getOptions: () => TavilySearchProviderOptions
 
-  constructor(private readonly options: TavilySearchProviderOptions) {}
+  constructor(options: TavilySearchProviderOptions | (() => TavilySearchProviderOptions)) {
+    this.getOptions = typeof options === "function" ? options : () => options
+  }
 
   available(): boolean {
-    return typeof this.options.apiKey === "string" && this.options.apiKey.trim().length > 0
+    const key = this.getOptions().apiKey
+    return typeof key === "string" && key.trim().length > 0
   }
 
   async search(request: WebSearchRequest, signal?: AbortSignal): Promise<WebSearchResult> {
-    const numResults = request.maxResults ?? this.options.numResults ?? 5
-    const endpoint = (this.options.baseURL || TAVILY_DEFAULT_BASE_URL).replace(/\/+$/, "") + "/search"
+    const options = this.getOptions()
+    const numResults = request.maxResults ?? options.numResults ?? 5
+    const endpoint = (options.baseURL || TAVILY_DEFAULT_BASE_URL).replace(/\/+$/, "") + "/search"
 
     let response: Response
     try {
@@ -66,10 +71,10 @@ export class TavilySearchProvider implements WebSearchProvider {
           "User-Agent": USER_AGENT,
         },
         body: JSON.stringify({
-          api_key: this.options.apiKey,
+          api_key: options.apiKey,
           query: request.query,
           max_results: numResults,
-          search_depth: this.options.searchDepth ?? "basic",
+          search_depth: options.searchDepth ?? "basic",
           include_answer: true,
         }),
         ...signal === undefined ? {} : { signal },

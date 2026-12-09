@@ -3,7 +3,7 @@
  * @module @deepseek-ai/dsh-web-search-tavily
  */
 
-import type { Context } from "@deepseek-ai/cordis"
+import type { Context, Volatile } from "@deepseek-ai/cordis"
 import { launchEnvironmentOf } from "@deepseek-ai/dsh-launch-environment"
 import z from "@deepseek-ai/schemastery"
 import {
@@ -21,26 +21,29 @@ export const name = "web-search-tavily"
 export const inject = ["web"]
 
 export interface Config {
-  apiKey?: string
-  baseURL?: string
-  searchDepth?: "basic" | "advanced"
-  numResults?: number
+  apiKey: Volatile<string | undefined>
+  baseURL: Volatile<string | undefined>
+  searchDepth: Volatile<"basic" | "advanced" | undefined>
+  numResults: Volatile<number | undefined>
 }
 
-export const Config: z<Config> = z.object({
-  apiKey: z.string(),
-  baseURL: z.string(),
-  searchDepth: z.union(["basic", "advanced"] as const),
-  numResults: z.number().step(1).min(1),
+export const Config = z.object({
+  apiKey: z.string().volatile(),
+  baseURL: z.string().volatile(),
+  searchDepth: z.union(["basic", "advanced"] as const).volatile(),
+  numResults: z.number().step(1).min(1).volatile(),
 })
 
 export function apply(ctx: Context, config: Config): void {
-  const envKey = launchEnvironmentOf(ctx).get("TAVILY_API_KEY")?.value || process.env.TAVILY_API_KEY || ""
-  const apiKey = config.apiKey || envKey
-  ctx.web.registerSearchProvider(new TavilySearchProvider({
-    apiKey,
-    baseURL: config.baseURL ?? TAVILY_DEFAULT_BASE_URL,
-    searchDepth: config.searchDepth ?? "basic",
-    ...config.numResults !== undefined ? { numResults: config.numResults } : {},
-  }))
+  const resolveOptions = () => {
+    const envKey = launchEnvironmentOf(ctx).get("TAVILY_API_KEY")?.value || process.env.TAVILY_API_KEY || ""
+    const numResults = config.numResults.get()
+    return {
+      apiKey: config.apiKey.get() || envKey,
+      baseURL: config.baseURL.get() || TAVILY_DEFAULT_BASE_URL,
+      searchDepth: config.searchDepth.get() ?? "basic",
+      ...numResults !== undefined ? { numResults } : {},
+    }
+  }
+  ctx.web.registerSearchProvider(new TavilySearchProvider(resolveOptions))
 }
