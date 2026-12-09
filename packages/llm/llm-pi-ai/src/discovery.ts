@@ -376,6 +376,11 @@ export async function discoverModels(
     if (stored?.headers !== undefined) {
       for (const [name, value] of Object.entries(stored.headers)) headers.set(name, value)
     }
+    if (request.headers !== undefined) {
+      for (const [name, value] of Object.entries(request.headers)) {
+        if (!/[\r\n]/.test(value)) headers.set(name, value)
+      }
+    }
     headers.set('accept', 'application/json')
     if (api === 'anthropic-messages') {
       headers.set('anthropic-version', ANTHROPIC_VERSION)

@@ -331,10 +331,13 @@ export function CustomProviderCard(props: CustomProviderCardProps): ReactNode {
           baseURL: normalizedBaseURL,
           api: protocol,
           ...keyValue.length === 0 ? {} : { apiKey: keyValue },
+          ...normalizedUserAgent.length === 0 ? {} : { headers: { 'User-Agent': normalizedUserAgent } },
         }}
         probeBlocked={baseUrlInvalid
           ? 'customBaseUrlInvalid'
-          : keyFailure === 'keyBlank' ? 'keyBlankNew' : keyFailure}
+          : userAgentInvalid
+            ? 'userAgentInvalid'
+            : keyFailure === 'keyBlank' ? 'keyBlankNew' : keyFailure}
         operations={operations}
         t={t}
         disabled={profileDisabled}

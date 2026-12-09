@@ -779,7 +779,7 @@ describe('endpoint interrogation', () => {
     expect(lastProbe(discover)).toEqual({ settingsNs: 'llm-pi-ai', provider: 'openai' })
   })
 
-  it('keeps the create card asking only once it has an endpoint', () => {
+  it('keeps the create card asking only once it has an endpoint', async () => {
     // A provider being declared has no route yet, so the endpoint is the only
     // thing an interrogation could go on.
     const scripted = scriptedFace()
@@ -801,6 +801,16 @@ describe('endpoint interrogation', () => {
       settingsNs: 'llm-pi-ai',
       baseURL: 'https://acme.test/v1',
       api: 'openai-completions',
+    })
+
+    fireEvent.change(screen.getByLabelText(en.userAgent), { target: { value: '  cline/3.5.0  ' } })
+    await waitFor(() => { expect(screen.getByText(en.fetchModels)).toBeTruthy() })
+    fireEvent.click(screen.getByText(en.fetchModels))
+    expect(lastProbe(scripted.discover)).toEqual({
+      settingsNs: 'llm-pi-ai',
+      baseURL: 'https://acme.test/v1',
+      api: 'openai-completions',
+      headers: { 'User-Agent': 'cline/3.5.0' },
     })
   })
 

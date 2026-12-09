@@ -66,6 +66,8 @@ export interface ProbeTarget {
   api?: string
   /** Key typed into the form and not yet stored, when there is one. */
   apiKey?: string
+  /** Optional request headers (for example `User-Agent`) for this interrogation. */
+  headers?: Readonly<Record<string, string>>
 }
 
 /** Props of {@link ModelListEditor}. */
@@ -218,6 +220,7 @@ export function ModelListEditor(props: ModelListEditorProps): ReactNode {
         ...probe.baseURL === undefined || probe.baseURL.length === 0 ? {} : { baseURL: probe.baseURL },
         ...probe.api === undefined ? {} : { api: probe.api },
         ...probe.apiKey === undefined ? {} : { apiKey: probe.apiKey },
+        ...probe.headers === undefined ? {} : { headers: probe.headers },
       })
       if (answer.kind === 'refused') {
         setFailure(answer.message)
