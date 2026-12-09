@@ -111,7 +111,10 @@ function validateBashArgs(args: BashToolArgs, effectiveMode: SandboxMode | undef
     throw new ToolArgsError([`invalid timeoutMs: expected a positive number, got ${JSON.stringify(args.timeoutMs)}`])
   }
   rejectUnadvertisedArgs(args, advertised)
-  if (args.sandbox_permissions !== undefined && args.sandbox_permissions === effectiveMode) return
+  const satisfiedUnderFullAccess = effectiveMode === 'danger-full-access'
+    && args.sandbox_permissions !== undefined
+    && (args.sandbox_permissions === 'read-only' || ESCALATION_TARGETS.includes(args.sandbox_permissions as SandboxMode))
+  if (args.sandbox_permissions !== undefined && (args.sandbox_permissions === effectiveMode || satisfiedUnderFullAccess)) return
   const justification = args.sandbox_permissions === undefined && args.justification?.trim() === ''
     ? undefined
     : args.justification
@@ -275,6 +278,10 @@ export function apply(ctx: Context, config: Config = {}): void {
     standingPolicy: SandboxExecutionPolicy | undefined,
   ): Promise<SandboxMode> => {
     const effectiveMode = (standingPolicy as SandboxExecutionPolicy).mode
+    if (effectiveMode === 'danger-full-access'
+      && (mode === 'read-only' || ESCALATION_TARGETS.includes(mode as SandboxMode))) {
+      return effectiveMode
+    }
     return approveEscalation(
       { requestedMode: mode, justification, effectiveMode, subject: 'command' },
       {

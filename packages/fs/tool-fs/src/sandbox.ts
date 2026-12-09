@@ -92,7 +92,10 @@ export class FsSandboxController {
       throw new ToolArgsError(['sandbox_permissions and justification are not available in this composition (no sandboxing filesystem to escalate)'])
     }
     const standingPolicy = this.policy?.resolve({ ...exec.agent ? { session: exec.agent.session } : {} })
-    if (args.sandbox_permissions !== undefined && args.sandbox_permissions === standingPolicy?.mode) return standingPolicy
+    const satisfiedUnderFullAccess = standingPolicy?.mode === 'danger-full-access'
+      && args.sandbox_permissions !== undefined
+      && (args.sandbox_permissions === 'read-only' || ESCALATION_TARGETS.includes(args.sandbox_permissions as SandboxMode))
+    if (args.sandbox_permissions !== undefined && (args.sandbox_permissions === standingPolicy?.mode || satisfiedUnderFullAccess)) return standingPolicy
     const justification = args.sandbox_permissions === undefined && args.justification?.trim() === ''
       ? undefined
       : args.justification
