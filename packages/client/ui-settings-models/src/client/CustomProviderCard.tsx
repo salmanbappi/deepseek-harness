@@ -114,6 +114,7 @@ export function CustomProviderCard(props: CustomProviderCardProps): ReactNode {
   const [route, setRoute] = useState('')
   const [displayName, setDisplayName] = useState('')
   const [baseURL, setBaseURL] = useState('')
+  const [userAgent, setUserAgent] = useState('')
   const [protocol, setProtocol] = useState(protocols[0] ?? '')
   const [keyDraft, setKeyDraft] = useState('')
   const [models, setModels] = useState<readonly ModelDraft[]>([])
@@ -135,6 +136,8 @@ export function CustomProviderCard(props: CustomProviderCardProps): ReactNode {
   const routeTaken = taken.includes(route)
   const normalizedBaseURL = baseURL.trim()
   const baseUrlInvalid = baseURL.length > 0 && !isHttpUrl(normalizedBaseURL)
+  const normalizedUserAgent = userAgent.trim()
+  const userAgentInvalid = /[\r\n]/.test(userAgent)
   // Rows are checked by the same per-row validator the editor cards use, so a
   // bad row is named by its position here too. Capacities have route-level
   // fallbacks; what a route cannot default is at least one model. Every row of
@@ -150,7 +153,7 @@ export function CustomProviderCard(props: CustomProviderCardProps): ReactNode {
   // legitimately authenticate through the provider's own ambient discovery.
   const keyValue = keyDraft.trim()
   const ready = route.length > 0 && !routeInvalid && !routeTaken
-    && normalizedBaseURL.length > 0 && !baseUrlInvalid && models.length > 0 && modelFailure === undefined
+    && normalizedBaseURL.length > 0 && !baseUrlInvalid && !userAgentInvalid && models.length > 0 && modelFailure === undefined
     && keyFailure === undefined
   // The one blocked gate worth a line under the form. A satisfied card says
   // nothing at all rather than printing an empty paragraph.
@@ -162,7 +165,7 @@ export function CustomProviderCard(props: CustomProviderCardProps): ReactNode {
     // Same for the route id, and it must be tested rather than assumed: the
     // fallback arm below reads "no models yet", so an unmet route gate would
     // fall through to it and contradict the filled-in list right above.
-    || route.length === 0 || routeInvalid || routeTaken || baseUrlInvalid
+    || route.length === 0 || routeInvalid || routeTaken || baseUrlInvalid || userAgentInvalid
     ? undefined
     : normalizedBaseURL.length === 0
       ? t('customNeedsBaseUrl')
@@ -184,6 +187,7 @@ export function CustomProviderCard(props: CustomProviderCardProps): ReactNode {
         ...storesKey ? { apiKeyEnv: keyRef } : {},
         api: protocol,
         baseURL: normalizedBaseURL,
+        ...normalizedUserAgent.length === 0 ? {} : { headers: { 'User-Agent': normalizedUserAgent } },
         models: models.map(model => ({ ...model })),
       }
       // `taken` is a snapshot too, so the id check alone cannot see a route
@@ -272,6 +276,20 @@ export function CustomProviderCard(props: CustomProviderCardProps): ReactNode {
         />
       </div>
       {baseUrlInvalid ? <p className={styles['error']}>{t('customBaseUrlInvalid')}</p> : null}
+      <div className={styles['field']}>
+        <span className={styles['fieldLabel']}>{t('userAgent')}</span>
+        <input
+          className={styles['input']}
+          type="text"
+          value={userAgent}
+          placeholder={t('userAgentPlaceholder')}
+          aria-label={t('userAgent')}
+          aria-invalid={userAgentInvalid}
+          disabled={profileDisabled}
+          onChange={(event) => { setUserAgent(event.target.value) }}
+        />
+      </div>
+      {userAgentInvalid ? <p className={styles['error']}>{t('userAgentInvalid')}</p> : null}
       <div className={styles['field']}>
         <span className={styles['fieldLabel']}>{t('customApi')}</span>
         <select

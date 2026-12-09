@@ -33,6 +33,7 @@ const PiAiConfig = Schema.object({
     displayName: Schema.string(),
     api: Schema.union(PROTOCOLS),
     baseURL: Schema.string(),
+    headers: Schema.dict(Schema.string()),
     models: Schema.array(Schema.object({
       id: Schema.string().required(),
       name: Schema.string(),
@@ -1035,7 +1036,7 @@ describe('hand-declared providers', () => {
 
     mountCard()
     fireEvent.change(screen.getByLabelText(en.customRoute), { target: { value: 'acme' } })
-    expect(fields()).toEqual([en.customRoute, en.customDisplayName, en.baseUrl, en.customApi, en.keyInput])
+    expect(fields()).toEqual([en.customRoute, en.customDisplayName, en.baseUrl, en.userAgent, en.customApi, en.keyInput])
     cleanup()
 
     // A shipped route's models each carry their own protocol, so its editor
@@ -1043,7 +1044,7 @@ describe('hand-declared providers', () => {
     await mountSection({ providers: { openai: { apiKeyEnv: 'OPENAI_API_KEY' } } })
     openEditor('openai')
     fireEvent.click(screen.getByText(en.customized))
-    expect(fields()).toEqual([en.keyInput, en.baseUrl])
+    expect(fields()).toEqual([en.keyInput, en.baseUrl, en.userAgent])
     cleanup()
 
     // A hand-declared route named its own protocol at creation, so editing it
@@ -1053,7 +1054,7 @@ describe('hand-declared providers', () => {
       declaredRoutes: ['acme-gateway'],
     })
     openEditor('acme-gateway')
-    expect(fields()).toEqual([en.keyInput, en.customDisplayName, en.baseUrl, en.customApi])
+    expect(fields()).toEqual([en.keyInput, en.customDisplayName, en.baseUrl, en.userAgent, en.customApi])
   })
 
   it('requires a key before a keyless declared route switches to the Gemini protocol', async () => {
@@ -1884,5 +1885,79 @@ describe('API key field', () => {
     await waitFor(() => { expect(mutate).toHaveBeenCalledOnce() })
     await waitFor(() => { expect(load).toHaveBeenCalledOnce() })
     expect(screen.queryByRole('textbox', { name: en.customRoute })).toBeNull()
+  })
+
+  it('edits User-Agent in headers while preserving other deployment headers and existing key casing', async () => {
+    const { mutate } = await mountSection({
+      providers: {
+        openai: {
+          baseURL: 'https://proxy.example/v1',
+          headers: { 'X-Team': 'a', 'user-agent': 'old-agent/1.0' },
+        },
+      },
+    })
+    openEditor('openai')
+    fireEvent.click(screen.getByText(en.customized))
+
+    const input = screen.getByLabelText(en.userAgent) as HTMLInputElement
+    expect(input.value).toBe('old-agent/1.0')
+
+    fireEvent.change(input, { target: { value: 'cline/3.5.0' } })
+    fireEvent.click(screen.getByText(en.apply))
+
+    await waitFor(() => { expect(mutate).toHaveBeenCalledOnce() })
+    expect(mutate.mock.calls[0]?.[1]).toEqual([
+      { op: 'set', path: ['providers', 'openai', 'headers', 'user-agent'], value: 'cline/3.5.0' },
+    ])
+  })
+
+  it('unsets User-Agent and empty headers when cleared, while keeping non-empty sibling headers', async () => {
+    const { mutate } = await mountSection({
+      providers: {
+        openai: {
+          baseURL: 'https://proxy.example/v1',
+          headers: { 'User-Agent': 'cline/3.5.0' },
+        },
+      },
+    })
+    openEditor('openai')
+    fireEvent.click(screen.getByText(en.customized))
+
+    fireEvent.change(screen.getByLabelText(en.userAgent), { target: { value: '' } })
+    fireEvent.click(screen.getByText(en.apply))
+
+    await waitFor(() => { expect(mutate).toHaveBeenCalledOnce() })
+    expect(mutate.mock.calls[0]?.[1]).toEqual([
+      { op: 'unset', path: ['providers', 'openai', 'headers'] },
+    ])
+  })
+
+  it('writes trimmed User-Agent in headers when creating a custom provider', async () => {
+    const { mutate } = await mountSection()
+    openCustomMode()
+
+    fireEvent.change(screen.getByRole('textbox', { name: en.customRoute }), { target: { value: 'agentrouter' } })
+    fireEvent.change(screen.getByRole('textbox', { name: en.baseUrl }), { target: { value: 'https://agentrouter.org/v1' } })
+    fireEvent.click(screen.getByRole('button', { name: en.addModel }))
+    fireEvent.change(screen.getByLabelText(`${en.modelId} 1`), { target: { value: 'gpt-6-astra' } })
+
+    const uaInput = screen.getByLabelText(en.userAgent)
+    fireEvent.change(uaInput, { target: { value: '  cline/3.5.0  ' } })
+    expect(buttonNamed(en.create).disabled).toBe(false)
+    fireEvent.click(screen.getByText(en.create))
+
+    await waitFor(() => { expect(mutate).toHaveBeenCalledOnce() })
+    expect(mutate.mock.calls[0]?.[1]).toEqual([
+      {
+        op: 'set',
+        path: ['providers', 'agentrouter'],
+        value: {
+          api: 'openai-completions',
+          baseURL: 'https://agentrouter.org/v1',
+          headers: { 'User-Agent': 'cline/3.5.0' },
+          models: [{ id: 'gpt-6-astra' }],
+        },
+      },
+    ])
   })
 })

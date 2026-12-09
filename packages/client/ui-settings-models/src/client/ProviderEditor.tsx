@@ -127,6 +127,19 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
 }
 
+/** Find a stored User-Agent header entry (case-insensitive) when its value is non-blank. */
+function userAgentHeader(source: unknown): { readonly key: string; readonly value: string } | undefined {
+  if (!isRecord(source)) return undefined
+  const headers = source['headers']
+  if (!isRecord(headers)) return undefined
+  for (const [key, value] of Object.entries(headers)) {
+    if (key.toLowerCase() === 'user-agent' && typeof value === 'string' && value.trim().length > 0) {
+      return { key, value }
+    }
+  }
+  return undefined
+}
+
 /**
  * The minimal path ops carrying `after` over `before`, both as the card sees
  * them. Only keys the card observed are named; fields absent from both sides
@@ -244,6 +257,26 @@ export function ProviderEditor(props: ProviderEditorProps): ReactNode {
     setDraft(current => value === undefined
       ? schema.deletePath(current, [key])
       : schema.setPath(current, [key], value))
+  }
+  const draftUserAgent = userAgentHeader(draft)
+  const fallbackUserAgent = userAgentHeader(fallback)
+  const userAgentInvalid = draftUserAgent !== undefined && /[\r\n]/.test(draftUserAgent.value)
+  const setUserAgent = (next: string): void => {
+    setDraft((current) => {
+      const headers = isRecord(current['headers']) ? { ...current['headers'] } : undefined
+      const existingKey = headers === undefined
+        ? undefined
+        : Object.keys(headers).find(key => key.toLowerCase() === 'user-agent')
+      if (next.trim().length === 0) {
+        if (headers === undefined || existingKey === undefined) return current
+        delete headers[existingKey]
+        return Object.keys(headers).length === 0
+          ? schema.deletePath(current, ['headers'])
+          : schema.setPath(current, ['headers'], headers)
+      }
+      const key = existingKey ?? 'User-Agent'
+      return schema.setPath(current, ['headers', key], next)
+    })
   }
   const clearsDerivedRef = keyRemoval !== undefined && layout === 'pi-ai'
     && props.nativeAuth !== undefined && stringAt(draft, 'apiKeyEnv') === deriveKeyRef(props.provider)
@@ -568,6 +601,20 @@ export function ProviderEditor(props: ProviderEditorProps): ReactNode {
               />
               {endpointHint === undefined ? null : <span id={`${props.provider}-endpoint-hint`} className={styles['advancedHint']}>{endpointHint}</span>}
             </div>
+            <div className={styles['field']}>
+              <span className={styles['fieldLabel']}>{t('userAgent')}</span>
+              <input
+                className={styles['input']}
+                type="text"
+                value={draftUserAgent?.value ?? ''}
+                placeholder={fallbackUserAgent?.value ?? t('userAgentPlaceholder')}
+                aria-label={t('userAgent')}
+                aria-invalid={userAgentInvalid}
+                disabled={disabled}
+                onChange={(event) => { setUserAgent(event.target.value) }}
+              />
+              {userAgentInvalid ? <p className={styles['error']}>{t('userAgentInvalid')}</p> : null}
+            </div>
             {/* The protocol sits beside the endpoint it describes, as it does
                 on the create card. */}
             {ownsIdentity
@@ -676,6 +723,7 @@ export function ProviderEditor(props: ProviderEditorProps): ReactNode {
         submitDisabled={disabled || layout === 'unknown'
           || (props.credentialOnly !== true && modelFailure !== undefined)
           || retryFailure !== undefined
+          || userAgentInvalid
           || shownKeyFailure !== undefined
           || (props.credentialRequired === true && keyValue.length === 0)}
         submitLabelKey={props.submitLabelKey ?? 'apply'}
