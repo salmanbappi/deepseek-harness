@@ -492,6 +492,12 @@
       config:
         apiKeyEnv: DEEPSEEK_API_KEY
 
+    - id: web-search-tavily
+      name: '@deepseek-ai/dsh-web-search-tavily'
+
+    - id: web-search-brave
+      name: '@deepseek-ai/dsh-web-search-brave'
+
     - id: web-deepseek-api
       name: '@deepseek-ai/dsh-web-deepseek-api'
 

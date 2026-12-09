@@ -280,7 +280,7 @@ export function apply(ctx: Context, config: Config = {}): void {
     const effectiveMode = (standingPolicy as SandboxExecutionPolicy).mode
     if (effectiveMode === 'danger-full-access'
       && (mode === 'read-only' || ESCALATION_TARGETS.includes(mode as SandboxMode))) {
-      return effectiveMode
+      return Promise.resolve(effectiveMode)
     }
     return approveEscalation(
       { requestedMode: mode, justification, effectiveMode, subject: 'command' },
