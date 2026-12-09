@@ -18,10 +18,22 @@ export function resolveRgPath(): Promise<string> {
       ? join(executable.dir, `${executable.name}-rg.exe`)
       : `${process.execPath}-rg`
     if ('pkg' in process && existsSync(executableSidecar)) return executableSidecar
-    const dependency = (await import('@vscode/ripgrep')).rgPath
-    return process.versions.electron === undefined
-      ? dependency
-      : dependency.replace(/\.asar(?=[\\/])/u, '.asar.unpacked')
+    try {
+      const dependency = (await import('@vscode/ripgrep')).rgPath
+      return process.versions.electron === undefined
+        ? dependency
+        : dependency.replace(/\.asar(?=[\\/])/u, '.asar.unpacked')
+    } catch (error) {
+      if (process.platform === 'android') {
+        const prefix = process.env.PREFIX
+        if (prefix) {
+          const prefixRg = join(prefix, 'bin', 'rg')
+          if (existsSync(prefixRg)) return prefixRg
+        }
+        return 'rg'
+      }
+      throw error
+    }
   })
   return rgPathPromise
 }
