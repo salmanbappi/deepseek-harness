@@ -117,8 +117,15 @@ export class HttpFetchProvider implements WebFetchProvider {
     }
     try {
       // Keep the Node-only transport out of browser-worker startup; a real request loads it here.
-      const { fetch } = await import('undici')
-      return await fetch(url, { method: 'GET', redirect: 'manual', headers, signal })
+      // Bundlers wrapping CJS `undici` in ESM (e.g. esbuild --splitting) expose exports on `.default`.
+      const mod = await import('undici')
+      const undici = 'fetch' in mod && typeof mod.fetch === 'function'
+        ? mod
+        : ('default' in mod ? (mod as unknown as { default?: typeof mod }).default : undefined) ?? mod
+      if (!('fetch' in undici) || typeof undici.fetch !== 'function') {
+        throw new TypeError('undici.fetch is not a function')
+      }
+      return await undici.fetch(url, { method: 'GET', redirect: 'manual', headers, signal })
     } catch (error: unknown) {
       throw translateAbortOrNetwork(error, signal)
     }
