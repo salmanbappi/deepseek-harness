@@ -502,7 +502,28 @@ export async function fileOperation(
         try {
           await (hooks.linkFile ?? fs.link)(tempPath, path)
         } catch (error) {
-          await guardedCreateFailure(error, path, display)
+          // Android filesystems commonly mount user storage on a filesystem where
+          // link(2) is unavailable or denied (sdcardfs, FUSE-backed external storage).
+          const isAndroid = platform === 'android' || Boolean(process.env.TERMUX_VERSION)
+          const errCode = codeOf(error)
+          const isUnsupportedLinkError =
+            errCode === 'EACCES' || errCode === 'EPERM' || errCode === 'EXDEV' ||
+            errCode === 'ENOSYS' || errCode === 'ENOTSUP' || errCode === 'EOPNOTSUPP'
+          if (isAndroid && isUnsupportedLinkError) {
+            let existing: BigIntStats | undefined
+            try {
+              existing = await (hooks.inspectPublicationTarget ?? (target => fs.lstat(target, { bigint: true })))(path)
+            } catch (metadataError) {
+              if (!absent(metadataError)) throw fail('FS_IO_ERROR', `cannot write "${display}": ${messageOf(metadataError)}`, metadataError)
+            }
+            if (existing !== undefined) {
+              if (!existing.isFile()) throw fail('FS_NOT_REGULAR_FILE', `cannot write "${display}": not a regular file`, error)
+              throw fail('FS_NOT_OBSERVED', `cannot overwrite existing "${display}" without reading it first`, error)
+            }
+            await fs.rename(tempPath, path)
+          } else {
+            await guardedCreateFailure(error, path, display)
+          }
         }
       } else if (platform === 'win32' && existingDestination && hooks.replaceFile !== undefined) {
         try {

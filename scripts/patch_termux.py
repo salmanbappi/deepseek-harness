@@ -506,7 +506,60 @@ function isAndroidRuntime(): boolean {
 
 
 def patch_fs_local():
-    """Patches packages/fs/fs-local/src/fsio.ts for Android link fallback in writeFileAtomic."""
+    """Patches packages/util/file-operations/src/index.ts (or legacy fsio.ts) for Android link fallback."""
+    file_ops_path = os.path.join(REPO_DIR, "packages", "util", "file-operations", "src", "index.ts")
+    if os.path.exists(file_ops_path):
+        with open(file_ops_path, "r", encoding="utf-8") as f:
+            c = f.read()
+        origin = c
+        if "isAndroid" not in c or "isUnsupportedLinkError" not in c:
+            anchor = (
+                "      if (options.createIfAbsent === true) {\n"
+                "        try {\n"
+                "          await (hooks.linkFile ?? fs.link)(tempPath, path)\n"
+                "        } catch (error) {\n"
+                "          await guardedCreateFailure(error, path, display)\n"
+                "        }"
+            )
+            replacement = (
+                "      if (options.createIfAbsent === true) {\n"
+                "        try {\n"
+                "          await (hooks.linkFile ?? fs.link)(tempPath, path)\n"
+                "        } catch (error) {\n"
+                "          // Android filesystems commonly mount user storage on a filesystem where\n"
+                "          // link(2) is unavailable or denied (sdcardfs, FUSE-backed external storage).\n"
+                "          const isAndroid = platform === 'android' || Boolean(process.env.TERMUX_VERSION)\n"
+                "          const errCode = codeOf(error)\n"
+                "          const isUnsupportedLinkError =\n"
+                "            errCode === 'EACCES' || errCode === 'EPERM' || errCode === 'EXDEV' ||\n"
+                "            errCode === 'ENOSYS' || errCode === 'ENOTSUP' || errCode === 'EOPNOTSUPP'\n"
+                "          if (isAndroid && isUnsupportedLinkError) {\n"
+                "            let existing: BigIntStats | undefined\n"
+                "            try {\n"
+                "              existing = await (hooks.inspectPublicationTarget ?? (target => fs.lstat(target, { bigint: true })))(path)\n"
+                "            } catch (metadataError) {\n"
+                "              if (!absent(metadataError)) throw fail('FS_IO_ERROR', `cannot write \"${display}\": ${messageOf(metadataError)}`, metadataError)\n"
+                "            }\n"
+                "            if (existing !== undefined) {\n"
+                "              if (!existing.isFile()) throw fail('FS_NOT_REGULAR_FILE', `cannot write \"${display}\": not a regular file`, error)\n"
+                "              throw fail('FS_NOT_OBSERVED', `cannot overwrite existing \"${display}\" without reading it first`, error)\n"
+                "            }\n"
+                "            await fs.rename(tempPath, path)\n"
+                "          } else {\n"
+                "            await guardedCreateFailure(error, path, display)\n"
+                "          }\n"
+                "        }"
+            )
+            if anchor not in c:
+                print("  [!] fs-local: file-operations link fallback anchor did not match — reapply by hand against file-operations/src/index.ts")
+                return False
+            c = c.replace(anchor, replacement, 1)
+            if c != origin:
+                with open(file_ops_path, "w", encoding="utf-8") as f:
+                    f.write(c)
+                print("  [+] Patched file-operations link fallback for Android.")
+        return True
+
     path = os.path.join(REPO_DIR, "packages", "fs", "fs-local", "src", "fsio.ts")
     if not os.path.exists(path):
         return False
@@ -664,8 +717,9 @@ def patch_package_json():
         c = f.read()
 
     modified = False
-    if '"dsh": "node --import tsx/esm apps/cli/src/bin.ts"' in c:
-        c = c.replace('"dsh": "node --import tsx/esm apps/cli/src/bin.ts"', '"dsh": "node --expose-internals --import tsx/esm apps/cli/src/bin.ts"')
+    dsh_pat = re.compile(r'("dsh":\s*"node\s+)(?!--expose-internals\b)([^"]*--import tsx/esm apps/cli/src/bin\.ts")')
+    if dsh_pat.search(c):
+        c = dsh_pat.sub(r'\1--expose-internals \2', c, count=1)
         modified = True
     elif "--expose-internals" not in c:
         # Neither the anchor nor the marker: the dsh script was rewritten
@@ -2548,13 +2602,17 @@ def check_status():
         ms_ok = "void onBlur" in c and "onBlur={onBlur}" not in c
     print(f"[*] Mobile Model Dropdown Blur:        {'[PASS]' if ms_ok else '[FAIL]'}")
 
-    # 6. fs-local writeFileAtomic link fallback
+    # 6. fs-local / file-operations writeFileAtomic link fallback
+    file_ops_path = os.path.join(REPO_DIR, "packages", "util", "file-operations", "src", "index.ts")
     fs_path = os.path.join(REPO_DIR, "packages", "fs", "fs-local", "src", "fsio.ts")
     fs_ok = False
-    if os.path.exists(fs_path):
-        with open(fs_path, "r", encoding="utf-8") as f:
-            c = f.read()
-        fs_ok = "isAndroid" in c and "rename" in c
+    for candidate in (file_ops_path, fs_path):
+        if os.path.exists(candidate):
+            with open(candidate, "r", encoding="utf-8") as f:
+                c = f.read()
+            if "isAndroid" in c and "rename" in c:
+                fs_ok = True
+                break
     print(f"[*] Android fs-local Atomic Write:     {'[PASS]' if fs_ok else '[FAIL]'}")
 
     # 7. package.json internals

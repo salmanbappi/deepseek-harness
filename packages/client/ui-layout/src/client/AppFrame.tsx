@@ -306,6 +306,38 @@ export function AppFrame({
   // Windows native captions keep their controls in the caption row instead.
   // AppFrame.module.css reserves clearance for the seat's rendered controls.
   const leading = useMemo(() => renderSlot('shell.leading', {}), [renderSlot])
+
+  // Mobile sidebar click delegation: close sidebar when tapping an active/other session, new session, or panel
+  const onSidebarColClick = useCallback((e: React.MouseEvent<HTMLDivElement>) => {
+    if (!drawer || sidebarCollapsed) return
+    const target = e.target as HTMLElement | null
+    if (!target) return
+    if (target.closest('input, textarea, select')) return
+    if (target.closest('button[class*="toggle"]')) return
+
+    const sessionRow = target.closest('[data-row-key^="session:"]')
+    if (sessionRow) {
+      actions.toggleSidebar()
+      return
+    }
+
+    const isNewSession = target.closest('button[class*="newSession"]') ||
+      target.closest('button[aria-label*="session" i]') ||
+      target.closest('button[class*="brand"]')
+    if (isNewSession) {
+      actions.toggleSidebar()
+      return
+    }
+
+    const isPanel = target.closest('button[class*="panelRow"]') ||
+      target.closest('button[data-panel-id]') ||
+      target.closest('nav[aria-label*="panel" i] button')
+    if (isPanel) {
+      actions.toggleSidebar()
+      return
+    }
+  }, [drawer, sidebarCollapsed, actions])
+
   const leadingMounted = drawer || darwin && sidebarCollapsed
 
   return (
@@ -334,7 +366,7 @@ export function AppFrame({
       />
       {drawer && <div className={css.drawerMask} data-sidebar-mask aria-hidden="true"
         onClick={drawerOpen ? () => { actions.toggleSidebar() } : undefined} />}
-      <div className={css.sidebarCol}
+      <div className={css.sidebarCol} onClick={onSidebarColClick}
         style={drawer ? { width: sidebarWidth } : undefined}
         {...inertProps(drawer && sidebarCollapsed)}>
         {sidebar}

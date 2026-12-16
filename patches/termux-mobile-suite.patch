@@ -18,15 +18,15 @@ index ff3ca620b7..1458e23d10 100644
    <body>
      <div id="root"></div>
 diff --git a/package.json b/package.json
-index cce2a50477..e8228b5a74 100644
+index cad7cd5ba2..3610a4f29d 100644
 --- a/package.json
 +++ b/package.json
-@@ -210,7 +210,7 @@
+@@ -232,7 +232,7 @@
      "release:pack": "tsx scripts/release/pack.ts",
      "release:verify-packed-install": "tsx scripts/release/verify-packed-install.ts",
      "release:publish": "tsx scripts/release/publish.ts",
--    "dsh": "node --import tsx/esm apps/cli/src/bin.ts",
-+    "dsh": "node --expose-internals --import tsx/esm apps/cli/src/bin.ts",
+-    "dsh": "node --heapsnapshot-near-heap-limit=1 --report-on-fatalerror --import tsx/esm apps/cli/src/bin.ts",
++    "dsh": "node --expose-internals --heapsnapshot-near-heap-limit=1 --report-on-fatalerror --import tsx/esm apps/cli/src/bin.ts",
      "demo:ptc": "node scripts/demo-ptc.mjs",
      "demo:inspector": "node --import tsx/esm apps/cli/src/bin.ts web --patch ./packages/experimental/inspector/cordis.source.patch.yml",
      "mock:llm": "node --import tsx packages/test-support/llm-mock-server/src/bin.ts",
@@ -179,10 +179,10 @@ index 6e7ff4b011..2339aa3ca3 100644
 +  })
  })
 diff --git a/packages/boot/app-boot/src/profile-resolution/resolver.ts b/packages/boot/app-boot/src/profile-resolution/resolver.ts
-index 468ec82e24..1b0f30d062 100644
+index 092da27f02..938ea138c4 100644
 --- a/packages/boot/app-boot/src/profile-resolution/resolver.ts
 +++ b/packages/boot/app-boot/src/profile-resolution/resolver.ts
-@@ -732,18 +732,25 @@ class ResolutionRouter {
+@@ -761,18 +761,25 @@ class ResolutionRouter {
  
  function internalModules(): InternalModules {
    const require = createRequire(import.meta.url)
@@ -229,10 +229,10 @@ index f19b5a281b..d3c6a794ec 100644
 +  // Gracefully fallback when worker environment lacks internal loaders
 +}
 diff --git a/packages/boot/app-boot/src/profile.ts b/packages/boot/app-boot/src/profile.ts
-index 32719f2484..343b22b0e4 100644
+index 748e5faadd..094aad5dd8 100644
 --- a/packages/boot/app-boot/src/profile.ts
 +++ b/packages/boot/app-boot/src/profile.ts
-@@ -675,6 +675,8 @@ export function resolveBundleDir(
+@@ -778,6 +778,8 @@ export function resolveBundleDir(
   * @param options - `userLayer: false` skips reading `cordis.patch.yml`.
   * @returns the successfully loaded bundle layers and optional user patch layer.
   */
@@ -241,7 +241,7 @@ index 32719f2484..343b22b0e4 100644
  export function loadProfileDirectory(
    binName: string,
    dir: string,
-@@ -689,18 +691,23 @@ export function loadProfileDirectory(
+@@ -793,18 +795,23 @@ export function loadProfileDirectory(
    for (const packageName of bundles) {
      try {
        const packageDir = resolveBundleDir(binName, packageName, installAnchor, dir)
@@ -277,7 +277,7 @@ index 32719f2484..343b22b0e4 100644
        skippedBundles.push({ packageName, reason: String(error) })
      }
 diff --git a/packages/bundle/base/cordis.patch.yml b/packages/bundle/base/cordis.patch.yml
-index 18286618f9..706d2b1ddd 100644
+index bf28714592..10c10fadea 100644
 --- a/packages/bundle/base/cordis.patch.yml
 +++ b/packages/bundle/base/cordis.patch.yml
 @@ -27,7 +27,7 @@
@@ -289,7 +289,7 @@ index 18286618f9..706d2b1ddd 100644
        config:
          root: []
  
-@@ -243,7 +243,7 @@
+@@ -262,7 +262,7 @@
      - id: sandbox-policy
        name: '@deepseek-ai/dsh-sandbox-policy'
        config:
@@ -298,7 +298,7 @@ index 18286618f9..706d2b1ddd 100644
          workspaceRoot: !!js process.cwd()
  
      - id: bash-sandbox
-@@ -259,7 +259,7 @@
+@@ -278,7 +278,7 @@
      - id: approval
        name: '@deepseek-ai/dsh-user-approval'
        config:
@@ -307,11 +307,38 @@ index 18286618f9..706d2b1ddd 100644
  
      - id: permission
        name: '@deepseek-ai/dsh-permission-presets'
+@@ -520,6 +520,12 @@
+       config:
+         apiKeyEnv: DEEPSEEK_API_KEY
+ 
++    - id: web-search-tavily
++      name: '@deepseek-ai/dsh-web-search-tavily'
++
++    - id: web-search-brave
++      name: '@deepseek-ai/dsh-web-search-brave'
++
+     - id: web-deepseek-api
+       name: '@deepseek-ai/dsh-web-deepseek-api'
+ 
+diff --git a/packages/bundle/base/package.json b/packages/bundle/base/package.json
+index c025255402..aab4f85d30 100644
+--- a/packages/bundle/base/package.json
++++ b/packages/bundle/base/package.json
+@@ -137,7 +137,9 @@
+     "@deepseek-ai/dsh-web": "workspace:*",
+     "@deepseek-ai/dsh-web-deepseek-api": "workspace:*",
+     "@deepseek-ai/dsh-web-fetch-http": "workspace:*",
++    "@deepseek-ai/dsh-web-search-brave": "workspace:*",
+     "@deepseek-ai/dsh-web-search-deepseek": "workspace:*",
++    "@deepseek-ai/dsh-web-search-tavily": "workspace:*",
+     "@deepseek-ai/dsh-workflow-ptc": "workspace:*",
+     "@deepseek-ai/dsh-working-directory": "workspace:*",
+     "@deepseek-ai/dsh-working-directory-context": "workspace:*"
 diff --git a/packages/bundle/headless/cordis.patch.yml b/packages/bundle/headless/cordis.patch.yml
-index 0a0ea09b7f..504329140e 100644
+index b22e9115be..758368bd75 100644
 --- a/packages/bundle/headless/cordis.patch.yml
 +++ b/packages/bundle/headless/cordis.patch.yml
-@@ -28,7 +28,7 @@
+@@ -32,7 +32,7 @@
  - id: sandbox-policy
    inject: [headlessStartup]
    config:
@@ -321,18 +348,18 @@ index 0a0ea09b7f..504329140e 100644
      additionalWritableRoots: !!js ctx.headlessStartup.additionalWritableRoots
  
 diff --git a/packages/bundle/web-app/cordis.patch.yml b/packages/bundle/web-app/cordis.patch.yml
-index 7e6b973a9e..596c870a59 100644
+index 6fbbf62728..9b034f282d 100644
 --- a/packages/bundle/web-app/cordis.patch.yml
 +++ b/packages/bundle/web-app/cordis.patch.yml
-@@ -220,6 +220,7 @@
-     # client-side package, which a host-side bundle cannot import.
+@@ -240,6 +240,7 @@
+     # package, which a host-side bundle cannot import.
      - id: client-hmr
        name: '@deepseek-ai/dsh-client-hmr'
 +      disabled: !!js process.platform === 'android'
  
      # ── browser plugin roster (dsh.client rows; node halves are layer-2 hosts) ──
  
-@@ -297,6 +298,7 @@
+@@ -344,6 +345,7 @@
  
      - id: office-kit
        name: '@deepseek-ai/dsh-office-kit'
@@ -340,6 +367,22 @@ index 7e6b973a9e..596c870a59 100644
        config:
          outputDirectory: !!js dshHomePath('office-kit', 'outputs')
  
+diff --git a/packages/client/connection/src/api-request-trust.ts b/packages/client/connection/src/api-request-trust.ts
+index ed7b92b41b..edc33cba1e 100644
+--- a/packages/client/connection/src/api-request-trust.ts
++++ b/packages/client/connection/src/api-request-trust.ts
+@@ -140,7 +140,10 @@ export function isTrustedApiRequest(
+     && !isBindAddressAuthority(hostUrl, bindHost)) return false
+   // Cross-site fence: modern browsers label the initiator relationship on
+   // every fetch; an explicit cross-site marker is refused regardless of Origin.
+-  if (header(request.headers, 'sec-fetch-site') === 'cross-site') return false
++  // Top-level document navigations (e.g. launched by an external app intent on Android)
++  // carry sec-fetch-mode: navigate and are allowed for trusted authorities.
++  const isNavigate = header(request.headers, 'sec-fetch-mode') === 'navigate'
++  if (header(request.headers, 'sec-fetch-site') === 'cross-site' && !isNavigate) return false
+   // Origin fence: when a browser attaches an Origin it must be exactly this
+   // authority (compared through the same normalization as the Host). Absent
+   // Origin is fine — the Host fence above already bound the request. The
 diff --git a/packages/client/connection/src/loopback-hostname.ts b/packages/client/connection/src/loopback-hostname.ts
 index fe2fe93fc9..eec998e494 100644
 --- a/packages/client/connection/src/loopback-hostname.ts
@@ -379,10 +422,10 @@ index 794ec53652..6b3483804b 100644
 +  }
 +}
 diff --git a/packages/client/ui-chat/src/client/chat/ChatGroupSeat.module.css b/packages/client/ui-chat/src/client/chat/ChatGroupSeat.module.css
-index ba58b53eff..3c205eefe6 100644
+index 4e53a4ce59..07339fbb88 100644
 --- a/packages/client/ui-chat/src/client/chat/ChatGroupSeat.module.css
 +++ b/packages/client/ui-chat/src/client/chat/ChatGroupSeat.module.css
-@@ -105,6 +105,7 @@
+@@ -104,6 +104,7 @@
    overflow-y: auto;
    overscroll-behavior-y: auto;
    scrollbar-gutter: stable;
@@ -391,10 +434,10 @@ index ba58b53eff..3c205eefe6 100644
  
  .label {
 diff --git a/packages/client/ui-chat/src/client/chat/ChatGroupSeat.tsx b/packages/client/ui-chat/src/client/chat/ChatGroupSeat.tsx
-index 49d8f12300..c23199e83b 100644
+index ba9f481e59..c1eed97c9c 100644
 --- a/packages/client/ui-chat/src/client/chat/ChatGroupSeat.tsx
 +++ b/packages/client/ui-chat/src/client/chat/ChatGroupSeat.tsx
-@@ -115,7 +115,7 @@ const ProcessGroupHeader = memo(function ProcessGroupHeader({ groupKey, useChatG
+@@ -119,7 +119,7 @@ const ProcessGroupHeader = memo(function ProcessGroupHeader({ groupKey, useChatG
    const activity = data.closed ? data.summary.counts[0]?.kind ?? 'thinking' : live.activity
    return (
      <button type="button" className={css.title} aria-expanded={open} aria-controls={bodyId}
@@ -404,10 +447,10 @@ index 49d8f12300..c23199e83b 100644
          <span className={css.activityIcon} data-step-process-icon>{PROCESS_ICONS[activity]}</span>
          <span className={css.chevron} data-step-process-chevron>
 diff --git a/packages/client/ui-chat/src/client/chat/ChatView.tsx b/packages/client/ui-chat/src/client/chat/ChatView.tsx
-index c9143248a1..9c3af6e51f 100644
+index 992726453a..7c35de940e 100644
 --- a/packages/client/ui-chat/src/client/chat/ChatView.tsx
 +++ b/packages/client/ui-chat/src/client/chat/ChatView.tsx
-@@ -303,6 +303,7 @@ export function ChatView({
+@@ -319,6 +319,7 @@ export function ChatView({
            <button
              type="button"
              className={css.toBottom}
@@ -415,10 +458,10 @@ index c9143248a1..9c3af6e51f 100644
              aria-label={t('chat.toBottom')}
              onClick={scroll.returnToBottom}
            >
-diff --git a/packages/client/ui-chat/src/client/chat/GenericCommandCard.module.css b/packages/client/ui-chat/src/client/chat/GenericCommandCard.module.css
+diff --git a/packages/client/ui-chat/src/client/chat/CommandStatusRow.module.css b/packages/client/ui-chat/src/client/chat/CommandStatusRow.module.css
 index d34df73398..db3402246f 100644
---- a/packages/client/ui-chat/src/client/chat/GenericCommandCard.module.css
-+++ b/packages/client/ui-chat/src/client/chat/GenericCommandCard.module.css
+--- a/packages/client/ui-chat/src/client/chat/CommandStatusRow.module.css
++++ b/packages/client/ui-chat/src/client/chat/CommandStatusRow.module.css
 @@ -40,6 +40,7 @@
    margin: 4px 0 4px 4px;
    padding: 12px 16px;
@@ -428,10 +471,10 @@ index d34df73398..db3402246f 100644
    border-radius: var(--dsw-radius-lg);
    background: var(--dsw-alias-markdown-code-block);
 diff --git a/packages/client/ui-chat/src/client/chat/MessageIconActions.module.css b/packages/client/ui-chat/src/client/chat/MessageIconActions.module.css
-index 9c211ea186..a9a6007866 100644
+index de70efe76f..fd1b64eecd 100644
 --- a/packages/client/ui-chat/src/client/chat/MessageIconActions.module.css
 +++ b/packages/client/ui-chat/src/client/chat/MessageIconActions.module.css
-@@ -114,3 +114,40 @@
+@@ -121,3 +121,40 @@
    clip: rect(0 0 0 0);
    white-space: nowrap;
  }
@@ -518,7 +561,7 @@ index 0000000000..78d71928fa
 +}
 +
 diff --git a/packages/client/ui-chat/src/client/chat/TurnProcessNodeView.tsx b/packages/client/ui-chat/src/client/chat/TurnProcessNodeView.tsx
-index 9dedb81cee..8cec98d20b 100644
+index 3c601efeed..e056aa9600 100644
 --- a/packages/client/ui-chat/src/client/chat/TurnProcessNodeView.tsx
 +++ b/packages/client/ui-chat/src/client/chat/TurnProcessNodeView.tsx
 @@ -45,7 +45,7 @@ export const TurnProcessNodeView = memo(function TurnProcessNodeView({
@@ -552,55 +595,6 @@ index bfa386d31c..a8e20d19cb 100644
 +  }
 +}
 +
-diff --git a/packages/client/ui-chat/src/client/chat/use-chat-viewport.ts b/packages/client/ui-chat/src/client/chat/use-chat-viewport.ts
-index afc071ae22..375fe89cff 100644
---- a/packages/client/ui-chat/src/client/chat/use-chat-viewport.ts
-+++ b/packages/client/ui-chat/src/client/chat/use-chat-viewport.ts
-@@ -656,7 +656,7 @@ export class ChatViewport {
-     if (metrics === null) return null
-     return {
-       metrics,
--      movedByReader: Math.abs(metrics.top - Math.min(this.observation.top, metrics.floor)) > 0.5,
-+      movedByReader: Math.abs(metrics.top - Math.min(this.observation.top, metrics.floor)) > 1.5,
-     }
-   }
- 
-@@ -1078,7 +1078,7 @@ export class ChatViewport {
- 
-   private readonly onScroll = (event: Event): void => {
-     if (this.elements === null || event.target !== this.elements.scroller) return
--    if (this.observation.landing !== null && this.elements.scroller.scrollTop === this.observation.top) return
-+    if (Math.abs(this.elements.scroller.scrollTop - this.observation.top) <= 1.5) return
-     this.invalidate()
-     if (this.paging !== null) {
-       this.events?.resize()
-@@ -1099,12 +1099,22 @@ export class ChatViewport {
- 
-   private readonly onIntent = (event: Event): void => {
-     if (event.type === 'keydown' || event.type === 'pointerdown') {
--      if (event.target instanceof Element && event.target.closest('[data-composer-seat]') !== null) return
--      if (event.type === 'keydown' && (!(event instanceof KeyboardEvent) || !SCROLL_KEYS.has(event.key))) return
-+      if (event.target instanceof Element && (
-+        event.target.closest('[data-composer-seat]') !== null
-+        || event.target.closest('[data-chat-to-bottom]') !== null
-+      )) return
-+      if (event.type === 'keydown' && (!(event instanceof KeyboardEvent) || !SCROLL_KEYS.has(event.key))) {
-+        if (event.target instanceof Element && event.target.closest('button, [role="button"], a') !== null) {
-+          // Explicit user activation of interactive controls in the transcript.
-+        } else {
-+          return
-+        }
-+      }
-     }
-     this.events?.intent?.()
--    if (this.paging === null) return
--    this.stopPreserving()
-+    if (this.paging !== null) {
-+      this.stopPreserving()
-+    }
-     this.events?.interact()
-   }
- }
 diff --git a/packages/client/ui-chat/tests/chat-viewport.client.spec.ts b/packages/client/ui-chat/tests/chat-viewport.client.spec.ts
 index e3ed867df9..dbab9a3f10 100644
 --- a/packages/client/ui-chat/tests/chat-viewport.client.spec.ts
@@ -1174,19 +1168,19 @@ index d953998ea2..c0c28f07f1 100644
 +  }
 +}
 diff --git a/packages/client/ui-conversation/src/client/skeleton/ConversationRoot.module.css b/packages/client/ui-conversation/src/client/skeleton/ConversationRoot.module.css
-index 39d6f62fef..710df5b58f 100644
+index 59b93acc1f..1654748c1c 100644
 --- a/packages/client/ui-conversation/src/client/skeleton/ConversationRoot.module.css
 +++ b/packages/client/ui-conversation/src/client/skeleton/ConversationRoot.module.css
-@@ -497,6 +497,7 @@
+@@ -614,6 +614,7 @@
       gutter moves the input card sideways by the bar's width whenever the two
       differ ([decision](../../../../../../.agents/notes/archived/bug-fix/2026-08-04-composer-tab-gutter-reservation.md)). */
    scrollbar-gutter: stable;
 +  overflow-anchor: none;
  }
  
- /* The bar also stops 2px short of the scroller's ends, matching its 2px edge
-@@ -645,3 +646,19 @@
- .embeddedBody[data-content-phase='settling'] .composerSeat {
+ /* While the Session panel plays its entrance or exit, the probe in the aside
+@@ -791,3 +792,19 @@
+ .embeddedBody[data-content-phase='settling'] :where(:scope, *) .composerSeat {
    visibility: hidden;
  }
 +
@@ -1206,7 +1200,7 @@ index 39d6f62fef..710df5b58f 100644
 +}
 +
 diff --git a/packages/client/ui-conversation/src/client/skeleton/HeroShell.module.css b/packages/client/ui-conversation/src/client/skeleton/HeroShell.module.css
-index 7d42d3c5bb..ab89776e28 100644
+index b77a34c2c6..b1a8b8b8cd 100644
 --- a/packages/client/ui-conversation/src/client/skeleton/HeroShell.module.css
 +++ b/packages/client/ui-conversation/src/client/skeleton/HeroShell.module.css
 @@ -235,3 +235,27 @@
@@ -1238,7 +1232,7 @@ index 7d42d3c5bb..ab89776e28 100644
 +}
 +
 diff --git a/packages/client/ui-deliverables/src/client/turn-deliverables.ts b/packages/client/ui-deliverables/src/client/turn-deliverables.ts
-index d51b54edc4..e0d55233c0 100644
+index 0a9edbadf8..393c606807 100644
 --- a/packages/client/ui-deliverables/src/client/turn-deliverables.ts
 +++ b/packages/client/ui-deliverables/src/client/turn-deliverables.ts
 @@ -79,6 +79,17 @@ function mutationPath(name: string, argsRaw: string): string | null {
@@ -1260,10 +1254,10 @@ index d51b54edc4..e0d55233c0 100644
      && args.old_string.length > 0
      && typeof args.new_string === 'string'
 diff --git a/packages/client/ui-deliverables/tests/deliverables.client.spec.tsx b/packages/client/ui-deliverables/tests/deliverables.client.spec.tsx
-index b9a141b1b7..9bbf8887cb 100644
+index e9018dcba5..125adf9722 100644
 --- a/packages/client/ui-deliverables/tests/deliverables.client.spec.tsx
 +++ b/packages/client/ui-deliverables/tests/deliverables.client.spec.tsx
-@@ -348,27 +348,32 @@ describe('produced-file Turn data', () => {
+@@ -350,27 +350,32 @@ describe('produced-file Turn data', () => {
          replace_all: false,
        }),
        result(5, 'edit'),
@@ -1304,7 +1298,7 @@ index b9a141b1b7..9bbf8887cb 100644
        'notes/new.md',
        'notes/existing.md',
        'notes/deleted-text.md',
-@@ -379,6 +384,10 @@ describe('produced-file Turn data', () => {
+@@ -381,6 +386,10 @@ describe('produced-file Turn data', () => {
    it.each([
      { caseName: 'write omits content', name: 'write', args: { file_path: 'write.txt' } },
      { caseName: 'write has non-string content', name: 'write', args: { file_path: 'write.txt', content: 1 } },
@@ -1316,10 +1310,10 @@ index b9a141b1b7..9bbf8887cb 100644
        caseName: 'edit omits old_string', name: 'edit',
        args: { file_path: 'edit.txt', new_string: 'new' },
 diff --git a/packages/client/ui-layout/src/client/AppFrame.module.css b/packages/client/ui-layout/src/client/AppFrame.module.css
-index dd4a89c814..5523602e59 100644
+index 31d559158a..cf2fc2b530 100644
 --- a/packages/client/ui-layout/src/client/AppFrame.module.css
 +++ b/packages/client/ui-layout/src/client/AppFrame.module.css
-@@ -370,3 +370,114 @@
+@@ -404,3 +404,114 @@
  .overlayLayer > * {
    pointer-events: auto;
  }
@@ -1435,22 +1429,14 @@ index dd4a89c814..5523602e59 100644
 +  to { opacity: 1; }
 +}
 diff --git a/packages/client/ui-layout/src/client/AppFrame.tsx b/packages/client/ui-layout/src/client/AppFrame.tsx
-index 23e71c9c03..b82303ec6b 100644
+index 1886bcc54b..e3ec4ca5cb 100644
 --- a/packages/client/ui-layout/src/client/AppFrame.tsx
 +++ b/packages/client/ui-layout/src/client/AppFrame.tsx
-@@ -148,7 +148,7 @@ export function AppFrame({
-     let raf: number | null = null
-     let disposed = false
-     const measure = () => {
--      const width = el.getBoundingClientRect().width
-+      const width = Math.round(el.getBoundingClientRect().width)
-       if (width > 0) actions.setViewportWidth(width)
-     }
-     measure()
-@@ -285,6 +285,37 @@ export function AppFrame({
+@@ -306,6 +306,38 @@ export function AppFrame({
+   // Windows native captions keep their controls in the caption row instead.
+   // AppFrame.module.css reserves clearance for the seat's rendered controls.
    const leading = useMemo(() => renderSlot('shell.leading', {}), [renderSlot])
-   const leadingMounted = drawer || darwin && sidebarCollapsed
- 
++
 +  // Mobile sidebar click delegation: close sidebar when tapping an active/other session, new session, or panel
 +  const onSidebarColClick = useCallback((e: React.MouseEvent<HTMLDivElement>) => {
 +    if (!drawer || sidebarCollapsed) return
@@ -1482,21 +1468,20 @@ index 23e71c9c03..b82303ec6b 100644
 +    }
 +  }, [drawer, sidebarCollapsed, actions])
 +
+   const leadingMounted = drawer || darwin && sidebarCollapsed
+ 
    return (
-     <div
-       ref={frameRef}
-@@ -313,7 +344,8 @@ export function AppFrame({
+@@ -334,7 +366,7 @@ export function AppFrame({
+       />
+       {drawer && <div className={css.drawerMask} data-sidebar-mask aria-hidden="true"
          onClick={drawerOpen ? () => { actions.toggleSidebar() } : undefined} />}
-       <div className={css.sidebarCol}
+-      <div className={css.sidebarCol}
++      <div className={css.sidebarCol} onClick={onSidebarColClick}
          style={drawer ? { width: sidebarWidth } : undefined}
--        {...{ inert: drawer && sidebarCollapsed ? '' : undefined }}>
-+        {...{ inert: drawer && sidebarCollapsed ? '' : undefined }}
-+        onClick={onSidebarColClick}>
+         {...inertProps(drawer && sidebarCollapsed)}>
          {sidebar}
-       </div>
-       <>
 diff --git a/packages/client/ui-model-selection/src/client/ModelSelect.module.css b/packages/client/ui-model-selection/src/client/ModelSelect.module.css
-index 69d3f1d35c..e5569c484c 100644
+index 5f31baa6bb..7f6dc88e42 100644
 --- a/packages/client/ui-model-selection/src/client/ModelSelect.module.css
 +++ b/packages/client/ui-model-selection/src/client/ModelSelect.module.css
 @@ -129,6 +129,19 @@
@@ -1520,10 +1505,10 @@ index 69d3f1d35c..e5569c484c 100644
    width: min(240px, calc(100vw - 24px));
  }
 diff --git a/packages/client/ui-model-selection/src/client/ModelSelect.tsx b/packages/client/ui-model-selection/src/client/ModelSelect.tsx
-index 6cd67bdcc4..68b4e6a1a0 100644
+index 3cb84c2e13..5de4c7f113 100644
 --- a/packages/client/ui-model-selection/src/client/ModelSelect.tsx
 +++ b/packages/client/ui-model-selection/src/client/ModelSelect.tsx
-@@ -172,7 +172,7 @@ export function ModelSelect(
+@@ -185,7 +185,7 @@ export function ModelSelect(
  
    useEffect(() => {
      if (!open) return
@@ -1532,22 +1517,22 @@ index 6cd67bdcc4..68b4e6a1a0 100644
        // The portaled card is outside the trigger subtree; check both.
        if (rootRef.current?.contains(event.target as Node) === true) return
        if (menuRef.current?.contains(event.target as Node) === true) return
-@@ -390,6 +390,7 @@ export function ModelSelect(
-     )) return
+@@ -407,6 +407,7 @@ export function ModelSelect(
+       || menuRef.current?.contains(event.relatedTarget) === true) return
      close()
    }
 +  void onBlur
  
    const settleSelection = (result: Awaited<ReturnType<ModelSelectInjected['select']>>): void => {
      if (result === undefined) return
-@@ -480,7 +481,6 @@ export function ModelSelect(
+@@ -497,7 +498,6 @@ export function ModelSelect(
        ref={rootRef}
        className={css.root}
        onKeyDown={onRootKeyDown}
 -      onBlur={onBlur}
        onMouseDown={(event) => {
-         // WebKit blurs a focused row before click unless the button's mousedown keeps focus.
-         if (event.target instanceof Element && event.target.closest('button') !== null) event.preventDefault()
+         // WebKit blurs a focused row before click unless the button's mousedown
+         // keeps focus. Pressing non-focusable card content (a provider heading,
 diff --git a/packages/client/ui-permission-presets/src/client/PermissionRow.module.css b/packages/client/ui-permission-presets/src/client/PermissionRow.module.css
 index e3d9b76252..991d645f04 100644
 --- a/packages/client/ui-permission-presets/src/client/PermissionRow.module.css
@@ -1566,70 +1551,11 @@ index e3d9b76252..991d645f04 100644
 +    padding-right: 12px;
 +  }
 +}
-diff --git a/packages/client/ui-plugin-manager/src/client/PluginManagerPage.module.css b/packages/client/ui-plugin-manager/src/client/PluginManagerPage.module.css
-index f7fac78f91..514d99fc37 100644
---- a/packages/client/ui-plugin-manager/src/client/PluginManagerPage.module.css
-+++ b/packages/client/ui-plugin-manager/src/client/PluginManagerPage.module.css
-@@ -19,7 +19,7 @@
- 
-   display: flex;
-   flex-direction: column;
--  align-items: center;
-+  align-items: flex-start;
-   box-sizing: border-box;
-   height: 100%;
-   /* Inline inset only: the 28px top inset belongs to the head row
-@@ -69,7 +69,7 @@
-   margin-inline: calc(-1 * var(--plugin-page-inset));
-   display: flex;
-   flex-direction: column;
--  align-items: center;
-+  align-items: flex-start;
-   gap: 32px;
-   box-sizing: border-box;
-   padding: 0 var(--plugin-page-inset) 48px;
-@@ -194,7 +194,7 @@
- 
- .pageIntro {
-   display: flex;
--  align-items: center;
-+  align-items: flex-start;
-   gap: 4px;
-   margin: 4px 0 0;
-   font-size: 13px;
-@@ -214,8 +214,8 @@
-   display: flex;
-   flex: 0 1 auto;
-   flex-wrap: wrap;
--  align-items: center;
--  justify-content: flex-end;
-+  align-items: flex-start;
-+  justify-content: flex-start;
-   gap: 8px 16px;
-   min-width: 0;
-   white-space: nowrap;
-@@ -264,14 +264,14 @@
- 
- .failure {
-   display: flex;
--  align-items: center;
-+  align-items: flex-start;
-   gap: 10px;
-   color: var(--dsw-alias-state-error-primary);
- }
- 
- .statusWithDot {
-   display: inline-flex;
--  align-items: center;
-+  align-items: flex-start;
-   gap: 6px;
- }
- 
-diff --git a/packages/client/ui-primitives/src/Modal.module.css b/packages/client/ui-primitives/src/Modal.module.css
-index d1a67e6a61..01ccbc5713 100644
---- a/packages/client/ui-primitives/src/Modal.module.css
-+++ b/packages/client/ui-primitives/src/Modal.module.css
-@@ -145,3 +145,25 @@
+diff --git a/packages/client/ui-primitives/src/client/Modal.module.css b/packages/client/ui-primitives/src/client/Modal.module.css
+index 8a1662e8e3..24622669df 100644
+--- a/packages/client/ui-primitives/src/client/Modal.module.css
++++ b/packages/client/ui-primitives/src/client/Modal.module.css
+@@ -149,3 +149,25 @@
    gap: 8px;
    padding: 0 24px;
  }
@@ -1656,13 +1582,13 @@ index d1a67e6a61..01ccbc5713 100644
 +  }
 +}
 diff --git a/packages/client/ui-settings-general/src/client/SettingsRoot.module.css b/packages/client/ui-settings-general/src/client/SettingsRoot.module.css
-index 29c3d52c45..880c3d135e 100644
+index 132864b8e4..e2c6c14fef 100644
 --- a/packages/client/ui-settings-general/src/client/SettingsRoot.module.css
 +++ b/packages/client/ui-settings-general/src/client/SettingsRoot.module.css
-@@ -340,3 +340,197 @@
-    ui-web base.css's `body > :not(#root)` subtraction covers it wherever it
-    overlaps a chrome row's drag — including above every column, which an in-root
-    overlay could not promise once a chrome row declares drag itself. */
+@@ -354,3 +354,197 @@
+    ui-web base.css's body-portal subtraction covers it wherever it overlaps a
+    chrome row's drag — including above every column, which an in-root overlay
+    could not promise once a chrome row declares drag itself. */
 +
 +/* Mobile top bar: hidden on desktop, replaces the dual-column header on mobile. */
 +.mobileHeader {
@@ -1858,10 +1784,23 @@ index 29c3d52c45..880c3d135e 100644
 +  }
 +}
 diff --git a/packages/client/ui-settings-general/src/client/SettingsRoot.tsx b/packages/client/ui-settings-general/src/client/SettingsRoot.tsx
-index 95e74201b7..e38b0e9860 100644
+index cd080b1719..dd8ad04148 100644
 --- a/packages/client/ui-settings-general/src/client/SettingsRoot.tsx
 +++ b/packages/client/ui-settings-general/src/client/SettingsRoot.tsx
-@@ -71,6 +71,15 @@ function SettingsPanel({ rows, renderSlot, activeId, onSelect, onClose }: PanelP
+@@ -14,6 +14,7 @@
+  * mounted-but-deciding step paints nothing here.
+  */
+ import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
++import { createPortal } from 'react-dom'
+ import clsx from 'clsx'
+ import {
+   ConnectionIndicator, Tooltip, useModalLayer,
+@@ -71,10 +72,19 @@ function SettingsPanel({ rows, renderSlot, renderFactorySlot, activeId, onSelect
+   // Portalled beside #root like the Modal primitive: a covering surface mounted
+   // inside the root would precede the columns' chrome in document order, so a
+   // chrome row that declares window drag after it would override its subtraction.
+-  return (
++  const panel = (
      <div className={css.overlay} role="presentation">
        <div className={css.mask} aria-hidden="true" onClick={onClose} />
        <div ref={panel} tabIndex={-1} data-shortcut-modal="settings" className={css.panel} role="dialog" aria-modal="true" aria-labelledby={titleId}>
@@ -1877,6 +1816,383 @@ index 95e74201b7..e38b0e9860 100644
          {/* The four seats stay direct children of the panel and take their
              places from its grid: title and header share the first row, the
              navigation and the active section the second. */}
+diff --git a/packages/client/ui-settings-models/src/client/ModelListEditor.tsx b/packages/client/ui-settings-models/src/client/ModelListEditor.tsx
+index 4be182a9e0..981b9dbd1f 100644
+--- a/packages/client/ui-settings-models/src/client/ModelListEditor.tsx
++++ b/packages/client/ui-settings-models/src/client/ModelListEditor.tsx
+@@ -69,6 +69,8 @@ export interface ProbeTarget {
+   api?: string
+   /** Key typed into the form and not yet stored, when there is one. */
+   apiKey?: string
++  /** Optional request headers (for example `User-Agent`) for this interrogation. */
++  headers?: Readonly<Record<string, string>>
+ }
+ 
+ /** Props of {@link ModelListEditor}. */
+@@ -298,6 +300,7 @@ export function ModelListEditor(props: ModelListEditorProps): ReactNode {
+         ...probe.baseURL === undefined || probe.baseURL.length === 0 ? {} : { baseURL: probe.baseURL },
+         ...probe.api === undefined ? {} : { api: probe.api },
+         ...probe.apiKey === undefined ? {} : { apiKey: probe.apiKey },
++        ...probe.headers === undefined ? {} : { headers: probe.headers },
+       })
+       if (answer.kind === 'refused') {
+         setFailure(answer.message)
+diff --git a/packages/client/ui-settings-models/src/client/locales.ts b/packages/client/ui-settings-models/src/client/locales.ts
+index 05289ab449..7beb78d0e7 100644
+--- a/packages/client/ui-settings-models/src/client/locales.ts
++++ b/packages/client/ui-settings-models/src/client/locales.ts
+@@ -62,6 +62,9 @@ export const en = {
+   baseUrlPlaceholder: '{url}',
+   deepSeekBaseUrl: 'https://api.deepseek.com/anthropic (Default to use DEEPSEEK_BASE_URL)',
+   deepSeekEndpointHint: 'Use an API endpoint compatible with Anthropic Messages.',
++  userAgent: 'User-Agent',
++  userAgentPlaceholder: 'Default (e.g. cline/3.5.0)',
++  userAgentInvalid: 'User-Agent must be a single line.',
+   retryPolicy: 'Retry policy',
+   retryModeDefault: 'Default ({mode})',
+   retryModeNormal: 'Transient errors',
+@@ -243,6 +246,9 @@ export const zh: { [Key in keyof typeof en]: string } = {
+   baseUrlPlaceholder: '{url}',
+   deepSeekBaseUrl: 'https://api.deepseek.com/anthropic（默认使用环境 DEEPSEEK_BASE_URL）',
+   deepSeekEndpointHint: '请填写兼容 Anthropic Messages 协议的 API 地址。',
++  userAgent: 'User-Agent',
++  userAgentPlaceholder: '默认（如 cline/3.5.0）',
++  userAgentInvalid: 'User-Agent 必须为单行文本。',
+   retryPolicy: '重试策略',
+   retryModeDefault: '默认（{mode}）',
+   retryModeNormal: '仅临时错误',
+@@ -421,6 +427,9 @@ export const ja = {
+   'baseUrlPlaceholder': '{url}',
+   'deepSeekBaseUrl': 'https://api.deepseek.com/anthropic (デフォルトはDEEPSEEK_BASE_URLを使用)',
+   'deepSeekEndpointHint': 'Anthropic Messagesと互換性のあるAPIエンドポイントを使用してください。',
++  'userAgent': 'User-Agent',
++  'userAgentPlaceholder': 'デフォルト（例: cline/3.5.0）',
++  'userAgentInvalid': 'User-Agentは1行で入力してください。',
+   'retryPolicy': '再試行ポリシー',
+   'retryModeDefault': 'デフォルト ({mode})',
+   'retryModeNormal': '一時的なエラーのみ',
+@@ -599,6 +608,9 @@ export const es = {
+   baseUrlPlaceholder: '{url}',
+   deepSeekBaseUrl: 'https://api.deepseek.com/anthropic (Uso predeterminado DEEPSEEK_BASE_URL)',
+   deepSeekEndpointHint: 'Utilice un punto final API compatible con Anthropic Messages.',
++  userAgent: 'User-Agent',
++  userAgentPlaceholder: 'Predeterminado (p. ej., cline/3.5.0)',
++  userAgentInvalid: 'User-Agent debe ser una sola línea.',
+   retryPolicy: 'Política de reintentos',
+   retryModeDefault: 'Predeterminado ({mode})',
+   retryModeNormal: 'Errores transitorios',
+@@ -777,6 +789,9 @@ export const fr = {
+   baseUrlPlaceholder: '{url}',
+   deepSeekBaseUrl: 'https://api.deepseek.com/anthropic (par défaut, DEEPSEEK_BASE_URL est utilisé)',
+   deepSeekEndpointHint: 'Utilisez un point de terminaison API compatible avec Anthropic Messages.',
++  userAgent: 'User-Agent',
++  userAgentPlaceholder: 'Par défaut (ex. : cline/3.5.0)',
++  userAgentInvalid: 'User-Agent doit tenir sur une seule ligne.',
+   retryPolicy: 'Politique de nouvelle tentative',
+   retryModeDefault: 'Par défaut ({mode})',
+   retryModeNormal: 'Erreurs temporaires',
+@@ -955,6 +970,9 @@ export const de = {
+   baseUrlPlaceholder: '{url}',
+   deepSeekBaseUrl: 'https://api.deepseek.com/anthropic (Standardmäßig wird DEEPSEEK_BASE_URL verwendet)',
+   deepSeekEndpointHint: 'Verwenden Sie einen API-Endpunkt, der mit Anthropic Messages kompatibel ist.',
++  userAgent: 'User-Agent',
++  userAgentPlaceholder: 'Standard (z. B. cline/3.5.0)',
++  userAgentInvalid: 'User-Agent muss einzeilig sein.',
+   retryPolicy: 'Wiederholungsrichtlinie',
+   retryModeDefault: 'Standard ({mode})',
+   retryModeNormal: 'Vorübergehende Fehler',
+@@ -1133,6 +1151,9 @@ export const ru = {
+   baseUrlPlaceholder: '{url}',
+   deepSeekBaseUrl: 'https://api.deepseek.com/anthropic (по умолчанию используется DEEPSEEK_BASE_URL)',
+   deepSeekEndpointHint: 'Используйте конечную точку API, совместимую с антропными сообщениями.',
++  userAgent: 'User-Agent',
++  userAgentPlaceholder: 'По умолчанию (напр., cline/3.5.0)',
++  userAgentInvalid: 'User-Agent должен быть в одну строку.',
+   retryPolicy: 'Политика повторных попыток',
+   retryModeDefault: 'По умолчанию ({mode})',
+   retryModeNormal: 'Временные ошибки',
+@@ -1311,6 +1332,9 @@ export const pt = {
+   baseUrlPlaceholder: '{url}',
+   deepSeekBaseUrl: 'https://api.deepseek.com/anthropic (padrão para usar DEEPSEEK_BASE_URL)',
+   deepSeekEndpointHint: 'Use um endpoint API compatível com Anthropic Messages.',
++  userAgent: 'User-Agent',
++  userAgentPlaceholder: 'Padrão (ex.: cline/3.5.0)',
++  userAgentInvalid: 'User-Agent deve ter apenas uma linha.',
+   retryPolicy: 'Política de novas tentativas',
+   retryModeDefault: 'Padrão ({mode})',
+   retryModeNormal: 'Erros transitórios',
+diff --git a/packages/client/ui-settings-web-search/src/client/WebSearchCard.tsx b/packages/client/ui-settings-web-search/src/client/WebSearchCard.tsx
+index 76ea3f37bf..1e17bb6488 100644
+--- a/packages/client/ui-settings-web-search/src/client/WebSearchCard.tsx
++++ b/packages/client/ui-settings-web-search/src/client/WebSearchCard.tsx
+@@ -32,6 +32,8 @@ type T = WebSearchCardProps['t']
+ const PROVIDER_LABELS: Record<string, WebSearchSettingsLocaleKey> = {
+   [PROVIDER_IDS.apiSearch]: 'providerDeepSeek',
+   [PROVIDER_IDS.legacySearch]: 'providerLegacy',
++  [PROVIDER_IDS.tavilySearch]: 'providerTavily',
++  [PROVIDER_IDS.braveSearch]: 'providerBrave',
+   [PROVIDER_IDS.localFetch]: 'providerLocal',
+   [PROVIDER_IDS.apiFetch]: 'providerDeepSeekFetch',
+ }
+@@ -84,7 +86,7 @@ export function WebSearchCard(props: WebSearchCardProps) {
+           description={searchAuto ? t('searchAutoHint') : describe(search)}
+           hint={search.kind === 'deepseek' || searchAuto
+             ? <a className={styles.link} href={t('searchGuideUrl')} target="_blank" rel="noopener noreferrer">{t('searchGuide')}</a>
+-            : search.kind === 'plugin' ? t('pluginProviderHint') : undefined} />
++            : search.kind === 'plugin' && state.tavily === undefined && state.brave === undefined ? t('pluginProviderHint') : undefined} />
+         {search.kind === 'deepseek' && (
+           <div className={styles.panel}>
+             <SettingsValueField id="plugin-config-web-search-count" label={t('count')} hint={t('countHint')} numeric
+@@ -121,6 +123,38 @@ export function WebSearchCard(props: WebSearchCardProps) {
+               onEdit={editMaxUses} onReset={resetMaxUses} />
+           </div>
+         )}
++        {state.tavily !== undefined && (
++          <div className={styles.panel}>
++            <SettingsValueField id="plugin-config-web-search-tavily-key" label={t('credential')} hint={t('pluginApiKeyHint', { env: 'TAVILY_API_KEY' })}
++              overriddenLabel={t('overridden')} resetLabel={t('reset')} invalidLabel={t('invalidNumber')} disabled={disabled}
++              {...state.tavily.apiKey}
++              onEdit={(text) => { props.edit('tavilyApiKey', text) }} onReset={() => { props.resetField('tavilyApiKey') }} />
++            <SettingsValueField id="plugin-config-web-search-tavily-url" label={t('baseUrl')} hint={t('baseUrlHint', { path: '/search' })}
++              overriddenLabel={t('overridden')} resetLabel={t('reset')} invalidLabel={t('invalidNumber')} disabled={disabled}
++              {...state.tavily.baseURL}
++              onEdit={(text) => { props.edit('tavilyBaseURL', text) }} onReset={() => { props.resetField('tavilyBaseURL') }} />
++            <SettingsValueField id="plugin-config-web-search-tavily-count" label={t('count')} hint={t('countHint')} numeric
++              overriddenLabel={t('overridden')} resetLabel={t('reset')} invalidLabel={t('invalidCount')} disabled={disabled}
++              {...state.tavily.numResults}
++              onEdit={(text) => { props.edit('tavilyNumResults', text) }} onReset={() => { props.resetField('tavilyNumResults') }} />
++          </div>
++        )}
++        {state.brave !== undefined && (
++          <div className={styles.panel}>
++            <SettingsValueField id="plugin-config-web-search-brave-key" label={t('credential')} hint={t('pluginApiKeyHint', { env: 'BRAVE_API_KEY' })}
++              overriddenLabel={t('overridden')} resetLabel={t('reset')} invalidLabel={t('invalidNumber')} disabled={disabled}
++              {...state.brave.apiKey}
++              onEdit={(text) => { props.edit('braveApiKey', text) }} onReset={() => { props.resetField('braveApiKey') }} />
++            <SettingsValueField id="plugin-config-web-search-brave-url" label={t('baseUrl')} hint={t('baseUrlHint', { path: '/web/search' })}
++              overriddenLabel={t('overridden')} resetLabel={t('reset')} invalidLabel={t('invalidNumber')} disabled={disabled}
++              {...state.brave.baseURL}
++              onEdit={(text) => { props.edit('braveBaseURL', text) }} onReset={() => { props.resetField('braveBaseURL') }} />
++            <SettingsValueField id="plugin-config-web-search-brave-count" label={t('count')} hint={t('countHint')} numeric
++              overriddenLabel={t('overridden')} resetLabel={t('reset')} invalidLabel={t('invalidCount')} disabled={disabled}
++              {...state.brave.numResults}
++              onEdit={(text) => { props.edit('braveNumResults', text) }} onReset={() => { props.resetField('braveNumResults') }} />
++          </div>
++        )}
+       </section>
+       <section className={styles.section} aria-labelledby="plugin-config-web-fetch-section">
+         <h4 id="plugin-config-web-fetch-section" className={styles.sectionTitle}>{t('fetchSection')}</h4>
+diff --git a/packages/client/ui-settings-web-search/src/client/index.ts b/packages/client/ui-settings-web-search/src/client/index.ts
+index 8e79b255ea..c25e01d417 100644
+--- a/packages/client/ui-settings-web-search/src/client/index.ts
++++ b/packages/client/ui-settings-web-search/src/client/index.ts
+@@ -20,7 +20,7 @@ import type {} from '@deepseek-ai/dsh-client-ui-renderer/client'
+ import type {} from '@deepseek-ai/dsh-api-remotes/client'
+ import type { Context as ClientContext } from '@deepseek-ai/cordis'
+ import { WebSearchCard } from './WebSearchCard.tsx'
+-import { WEB_API_NS, WEB_NS, WEB_SEARCH_NS, WebSearchCardController } from './web-search-card-controller.ts'
++import { WEB_API_NS, WEB_BRAVE_NS, WEB_NS, WEB_SEARCH_NS, WEB_TAVILY_NS, WebSearchCardController } from './web-search-card-controller.ts'
+ import { en, ja, es, fr, de, ru, pt, zh, type WebSearchSettingsLocaleKey } from './locales.ts'
+ 
+ export type { WebSearchCardProps } from './WebSearchCard.tsx'
+@@ -51,6 +51,7 @@ export function apply(ctx: ClientContext): void {
+   ctx.effect(() => ctx.locale.register(NS, { zh, en, ja, es, fr, de, ru, pt }), 'ui-settings-web-search: dictionaries')
+   const card = new WebSearchCardController({
+     web: ctx.configForms.get(WEB_NS), api: ctx.configForms.get(WEB_API_NS), legacy: ctx.configForms.get(WEB_SEARCH_NS),
++    tavily: ctx.configForms.get(WEB_TAVILY_NS), brave: ctx.configForms.get(WEB_BRAVE_NS),
+   }, ctx)
+   ctx.effect(() => () => { card.dispose() }, 'ui-settings-web-search: form subscription')
+   // The credentials the page reports are not part of any settings section, so
+diff --git a/packages/client/ui-settings-web-search/src/client/web-search-card-controller.ts b/packages/client/ui-settings-web-search/src/client/web-search-card-controller.ts
+index fc0ff636f3..10b21a1cf1 100644
+--- a/packages/client/ui-settings-web-search/src/client/web-search-card-controller.ts
++++ b/packages/client/ui-settings-web-search/src/client/web-search-card-controller.ts
+@@ -46,11 +46,17 @@ export const WEB_SEARCH_NS = 'web-search-deepseek'
+ export const WEB_API_NS = 'web-deepseek-api'
+ /** Namespace of the web service's provider selection. */
+ export const WEB_NS = 'web'
++/** Namespace of the Tavily search plugin. */
++export const WEB_TAVILY_NS = 'web-search-tavily'
++/** Namespace of the Brave search plugin. */
++export const WEB_BRAVE_NS = 'web-search-brave'
+ 
+ /** Provider ids of the official providers whose settings this page edits. */
+ export const PROVIDER_IDS = {
+   apiSearch: 'deepseek-search-api',
+   legacySearch: 'deepseek-official',
++  tavilySearch: 'tavily',
++  braveSearch: 'brave',
+   localFetch: 'http',
+   apiFetch: 'deepseek-fetch-api',
+ } as const
+@@ -71,7 +77,24 @@ const DEFAULT_API_KEY_REF = 'DEEPSEEK_API_KEY'
+ const API_KEY_FIELD = 'legacyApiKey'
+ 
+ /** Settings-section fields the face edits as text. */
+-export type WebSectionField = 'count' | 'messagesBaseURL' | 'maxUses'
++export type WebSectionField =
++  | 'count' | 'messagesBaseURL' | 'maxUses'
++  | 'tavilyApiKey' | 'tavilyBaseURL' | 'tavilyNumResults'
++  | 'braveApiKey' | 'braveBaseURL' | 'braveNumResults'
++
++/** Settings for third-party search plugins (`web-search-tavily`, `web-search-brave`). */
++export interface WebPluginSearchSettings {
++  apiKey?: string
++  baseURL?: string
++  numResults?: number
++}
++
++/** Inline fields for a third-party search plugin. */
++export interface WebPluginSearchFields {
++  apiKey: SettingsFieldState
++  baseURL: SettingsFieldState
++  numResults: SettingsFieldState
++}
+ 
+ /** The legacy key control. */
+ export type WebApiKeyField = 'legacyApiKey'
+@@ -196,6 +219,10 @@ export interface WebSearchCardState extends SettingsFormShell {
+   maxUses: SettingsFieldState
+   /** Legacy key control, present only while the legacy provider is selected. */
+   legacyKey: WebApiKeyState | undefined
++  /** Tavily plugin settings, present when Tavily is selected and mounted. */
++  tavily?: WebPluginSearchFields | undefined
++  /** Brave plugin settings, present when Brave is selected and mounted. */
++  brave?: WebPluginSearchFields | undefined
+ }
+ 
+ /** The registration-side face the page's slot entry injects. */
+@@ -237,6 +264,10 @@ export interface WebSearchCardScopes {
+   api: SettingsFormScope<WebApiSettings>
+   /** Legacy Messages search settings. */
+   legacy: SettingsFormScope<WebLegacySettings>
++  /** Tavily search plugin settings, when mounted. */
++  tavily?: SettingsFormScope<WebPluginSearchSettings>
++  /** Brave search plugin settings, when mounted. */
++  brave?: SettingsFormScope<WebPluginSearchSettings>
+ }
+ 
+ /** What the credentials domain last reported for the legacy key control. */
+@@ -257,6 +288,8 @@ export class WebSearchCardController {
+   private readonly selection: SettingsFormModel<WebProviderSelection>
+   private readonly api: SettingsFormModel<WebApiSettings>
+   private readonly legacy: SettingsFormModel<WebLegacySettings>
++  private readonly tavily: SettingsFormModel<WebPluginSearchSettings> | undefined
++  private readonly brave: SettingsFormModel<WebPluginSearchSettings> | undefined
+   private readonly store: SnapshotStore<WebSearchCardState>
+   private readonly unsubscribe: (() => void)[]
+   private credential: CredentialState
+@@ -309,10 +342,28 @@ export class WebSearchCardController {
+         return Number.isInteger(value) && value >= 1 ? { kind: 'set', value } : undefined
+       } },
+     ])
++    const pluginForm = (scope: SettingsFormScope<WebPluginSearchSettings> | undefined, maxResults: number) =>
++      scope === undefined
++        ? undefined
++        : new SettingsFormModel(scope, [
++          settingsTextField('apiKey'),
++          settingsTextField('baseURL'),
++          {
++            ...settingsNumberField('numResults'),
++            parse: (text) => {
++              if (text.trim() === '') return { kind: 'clear' }
++              const value = Number(text)
++              return Number.isInteger(value) && value >= 1 && value <= maxResults ? { kind: 'set', value } : undefined
++            },
++          },
++        ])
++    this.tavily = pluginForm(scopes.tavily, 50)
++    this.brave = pluginForm(scopes.brave, 20)
+     this.selectionServed = this.selection.shell().available
+     this.store = createSnapshotStore(this.projection())
++    const pluginForms = [this.tavily, this.brave].filter((f): f is SettingsFormModel<WebPluginSearchSettings> => f !== undefined)
+     this.unsubscribe = [
+-      ...[this.selection, this.api, this.legacy].map(form => form.bind(() => form.shell()).subscribe(() => { this.publish() })),
++      ...[this.selection, this.api, this.legacy, ...pluginForms].map(form => form.bind(() => form.shell()).subscribe(() => { this.publish() })),
+       ...[scopes.web, scopes.api, scopes.legacy].map(scope => scope.subscribe(() => { this.queueCredentialRead() })),
+       scopes.web.subscribe(() => {
+         // The provider list comes from the web service; a Host that starts
+@@ -432,7 +483,8 @@ export class WebSearchCardController {
+ 
+   private projection(): WebSearchCardState {
+     const primary = this.selection.shell()
+-    const served = [primary, this.api.shell(), this.legacy.shell()].filter(item => item.available)
++    const pluginShells = [this.tavily?.shell(), this.brave?.shell()].filter((s): s is SettingsFormShell => s !== undefined)
++    const served = [primary, this.api.shell(), this.legacy.shell(), ...pluginShells].filter(item => item.available)
+     const shell: SettingsFormShell = {
+       available: primary.available,
+       writable: served.every(item => item.writable),
+@@ -466,6 +518,12 @@ export class WebSearchCardController {
+       messagesBaseURL: this.legacy.field('baseURL'),
+       maxUses: this.legacy.field('maxUses'),
+       legacyKey: this.keyShown() ? { ...this.selection.field(API_KEY_FIELD), ...this.credential } : undefined,
++      tavily: searchSelected === PROVIDER_IDS.tavilySearch && this.tavily?.shell().available
++        ? { apiKey: this.tavily.field('apiKey'), baseURL: this.tavily.field('baseURL'), numResults: this.tavily.field('numResults') }
++        : undefined,
++      brave: searchSelected === PROVIDER_IDS.braveSearch && this.brave?.shell().available
++        ? { apiKey: this.brave.field('apiKey'), baseURL: this.brave.field('baseURL'), numResults: this.brave.field('numResults') }
++        : undefined,
+     }
+   }
+ 
+@@ -581,9 +639,29 @@ export class WebSearchCardController {
+           this.legacy.actions().edit(field === 'messagesBaseURL' ? 'baseURL' : field, text)
+           return
+         }
++        if (field === 'tavilyApiKey' || field === 'tavilyBaseURL' || field === 'tavilyNumResults') {
++          const target = field === 'tavilyApiKey' ? 'apiKey' : field === 'tavilyBaseURL' ? 'baseURL' : 'numResults'
++          this.tavily?.actions().edit(target, text)
++          return
++        }
++        if (field === 'braveApiKey' || field === 'braveBaseURL' || field === 'braveNumResults') {
++          const target = field === 'braveApiKey' ? 'apiKey' : field === 'braveBaseURL' ? 'baseURL' : 'numResults'
++          this.brave?.actions().edit(target, text)
++          return
++        }
+         this.api.actions().edit(field, text)
+       },
+       resetField: (field) => {
++        if (field === 'tavilyApiKey' || field === 'tavilyBaseURL' || field === 'tavilyNumResults') {
++          const target = field === 'tavilyApiKey' ? 'apiKey' : field === 'tavilyBaseURL' ? 'baseURL' : 'numResults'
++          this.tavily?.actions().resetField(target)
++          return
++        }
++        if (field === 'braveApiKey' || field === 'braveBaseURL' || field === 'braveNumResults') {
++          const target = field === 'braveApiKey' ? 'apiKey' : field === 'braveBaseURL' ? 'baseURL' : 'numResults'
++          this.brave?.actions().resetField(target)
++          return
++        }
+         const form = field === 'messagesBaseURL' || field === 'maxUses' ? this.legacy : this.api
+         form.actions().resetField(field === 'messagesBaseURL' ? 'baseURL' : field)
+       },
+@@ -593,7 +671,7 @@ export class WebSearchCardController {
+       resolveText: text => this.ctx.locale.resolveText(text),
+       save: () => { void this.save() },
+       discard: () => {
+-        for (const form of [this.selection, this.api, this.legacy]) form.actions().discard()
++        for (const form of [this.selection, this.api, this.legacy, this.tavily, this.brave]) form?.actions().discard()
+       },
+     }
+   }
+@@ -636,8 +714,8 @@ export class WebSearchCardController {
+   private async save(): Promise<void> {
+     const state = this.projection()
+     if (!state.available || state.invalid || state.saving) return
+-    for (const form of [this.api, this.legacy]) {
+-      if (!form.shell().available || !form.shell().dirty) continue
++    for (const form of [this.api, this.legacy, this.tavily, this.brave]) {
++      if (form === undefined || !form.shell().available || !form.shell().dirty) continue
+       await form.save()
+       if (form.shell().failed) return
+     }
+@@ -664,6 +742,6 @@ export class WebSearchCardController {
+   dispose(): void {
+     this.disposed = true
+     for (const off of this.unsubscribe) off()
+-    for (const form of [this.selection, this.api, this.legacy]) form.dispose()
++    for (const form of [this.selection, this.api, this.legacy, this.tavily, this.brave]) form?.dispose()
+   }
+ }
 diff --git a/packages/client/ui-theme/src/styles/base.css b/packages/client/ui-theme/src/styles/base.css
 index 60a625630a..b4334b6052 100644
 --- a/packages/client/ui-theme/src/styles/base.css
@@ -1894,7 +2210,7 @@ index 60a625630a..b4334b6052 100644
   * upstream (deepsuite theme/global.css) — supplied here so the composite
   * --dsw-font-* variables resolve and motion rides the upstream curve. Code
 diff --git a/packages/client/ui-tool/src/client/tool/components/ToolDetails.module.css b/packages/client/ui-tool/src/client/tool/components/ToolDetails.module.css
-index 44d9f2ef8d..601ba76a11 100644
+index 9d2a53bdca..338536e0f3 100644
 --- a/packages/client/ui-tool/src/client/tool/components/ToolDetails.module.css
 +++ b/packages/client/ui-tool/src/client/tool/components/ToolDetails.module.css
 @@ -14,6 +14,7 @@
@@ -1906,10 +2222,10 @@ index 44d9f2ef8d..601ba76a11 100644
  
  .item,
 diff --git a/packages/client/ui-tool/src/client/tool/toolviews/bash-sample.module.css b/packages/client/ui-tool/src/client/tool/toolviews/bash-sample.module.css
-index 38da2a3869..505b344f3e 100644
+index a39a8cbb49..8b9d40e963 100644
 --- a/packages/client/ui-tool/src/client/tool/toolviews/bash-sample.module.css
 +++ b/packages/client/ui-tool/src/client/tool/toolviews/bash-sample.module.css
-@@ -42,6 +42,7 @@
+@@ -41,6 +41,7 @@
    padding: 12px 16px;
    max-height: 150px;
    overflow-y: auto;
@@ -1973,7 +2289,7 @@ index 0458bf33bc..89248e84b7 100644
      {
        command: 'create',
 diff --git a/packages/client/ui-trajectory/src/client/TrajectoryTable.module.css b/packages/client/ui-trajectory/src/client/TrajectoryTable.module.css
-index c8321fc36a..c07a624f5c 100644
+index d298e13f0f..342caef362 100644
 --- a/packages/client/ui-trajectory/src/client/TrajectoryTable.module.css
 +++ b/packages/client/ui-trajectory/src/client/TrajectoryTable.module.css
 @@ -20,6 +20,7 @@
@@ -1984,7 +2300,7 @@ index c8321fc36a..c07a624f5c 100644
  }
  
  .historyLoading {
-@@ -1184,10 +1185,11 @@
+@@ -1164,10 +1165,11 @@
  .overview dd {
    min-width: 0;
    margin: 0;
@@ -1999,7 +2315,7 @@ index c8321fc36a..c07a624f5c 100644
  }
  
  .timestampToggle {
-@@ -1306,10 +1308,11 @@
+@@ -1286,10 +1288,11 @@
  }
  
  .overviewPreview {
@@ -2014,7 +2330,7 @@ index c8321fc36a..c07a624f5c 100644
    background: var(--dsw-alias-bg-layer-1);
  }
  
-@@ -2069,14 +2072,148 @@
+@@ -2130,14 +2133,148 @@
  @media (max-width: 760px) {
    .details {
      position: absolute;
@@ -2215,10 +2531,10 @@ index 67b302e3b5..0fa71c89f8 100644
  
  .previewActions {
 diff --git a/packages/client/ui-user-questions/src/client/QuestionComposer.module.css b/packages/client/ui-user-questions/src/client/QuestionComposer.module.css
-index 5c530aef72..fc1b244c07 100644
+index 4df2d81b29..497a9957e9 100644
 --- a/packages/client/ui-user-questions/src/client/QuestionComposer.module.css
 +++ b/packages/client/ui-user-questions/src/client/QuestionComposer.module.css
-@@ -601,6 +601,11 @@
+@@ -600,6 +600,11 @@
  }
  
  @media (max-width: 720px) {
@@ -2230,7 +2546,7 @@ index 5c530aef72..fc1b244c07 100644
    .card {
      border-radius: var(--dsw-radius-xl);
    }
-@@ -628,12 +633,31 @@
+@@ -627,12 +632,31 @@
    }
  
    .footer {
@@ -2264,7 +2580,7 @@ index 5c530aef72..fc1b244c07 100644
  }
  
 diff --git a/packages/client/web/src/base.css b/packages/client/web/src/base.css
-index 57e47357f1..c618369385 100644
+index da2816f41a..bf5107151a 100644
 --- a/packages/client/web/src/base.css
 +++ b/packages/client/web/src/base.css
 @@ -1,5 +1,13 @@
@@ -2283,11 +2599,11 @@ index 57e47357f1..c618369385 100644
  
  html,
  body,
-diff --git a/packages/experimental/cua-mcp/cordis.patch.yml b/packages/experimental/cua-mcp/cordis.patch.yml
-index e44ae069e2..a0223a2085 100644
---- a/packages/experimental/cua-mcp/cordis.patch.yml
-+++ b/packages/experimental/cua-mcp/cordis.patch.yml
-@@ -56,13 +56,13 @@
+diff --git a/packages/computer-use/cua-mcp/cordis.patch.yml b/packages/computer-use/cua-mcp/cordis.patch.yml
+index 318b5073a7..1498f29596 100644
+--- a/packages/computer-use/cua-mcp/cordis.patch.yml
++++ b/packages/computer-use/cua-mcp/cordis.patch.yml
+@@ -61,13 +61,13 @@
      - id: sandbox-policy
        name: '@deepseek-ai/dsh-sandbox-policy'
        config:
@@ -2304,10 +2620,10 @@ index e44ae069e2..a0223a2085 100644
      - id: fs-sandbox
        name: '@deepseek-ai/dsh-fs-sandbox'
 diff --git a/packages/experimental/inspector/src/host/bridge/controller.ts b/packages/experimental/inspector/src/host/bridge/controller.ts
-index 486ce2a1d7..095a903aac 100644
+index 014bf9b65f..8ab51767f7 100644
 --- a/packages/experimental/inspector/src/host/bridge/controller.ts
 +++ b/packages/experimental/inspector/src/host/bridge/controller.ts
-@@ -293,7 +293,7 @@ function spawnWorker(boot: InspectorWorkerBoot<MessagePort>): Worker {
+@@ -408,7 +408,7 @@ function spawnWorker(boot: InspectorWorkerBoot<MessagePort>): Worker {
    const options: WorkerOptions = {
      workerData: boot,
      transferList: [boot.hostSourcePort],
@@ -2329,93 +2645,11 @@ index 67da743073..5a69e3a7ad 100644
    if (!supported.includes(`${process.platform}-${process.arch}`)) throw new Error(`Local speech is unavailable for ${process.platform}-${process.arch}`)
    const lock = JSON.parse(readFileSync(new URL('../runtime/assets.json', import.meta.url), 'utf8')) as RuntimeLock
    const modelRoot = config.modelDirectory ?? join(config.dataRoot, 'models', 'sensevoice-onnx')
-diff --git a/packages/fs/fs-local/src/fsio.ts b/packages/fs/fs-local/src/fsio.ts
-index b440837718..0f73bfcb49 100644
---- a/packages/fs/fs-local/src/fsio.ts
-+++ b/packages/fs/fs-local/src/fsio.ts
-@@ -653,7 +653,41 @@ export async function writeFileAtomic(
-       try {
-         await linkFile(tempPath, absolutePath)
-       } catch (error: unknown) {
--        await throwGuardedCreateFailure(error, absolutePath, displayPath, inspectPublicationTarget)
-+        // Android filesystems commonly mount user storage on a filesystem where
-+        // link(2) is unavailable or denied (sdcardfs, FUSE-backed external
-+        // storage). Neither EACCES nor EPERM there means the destination is
-+        // occupied, so the hard-link no-replace primitive cannot be used and the
-+        // create falls back to rename after an explicit lstat of the target.
-+        const isAndroid = platform === 'android' || Boolean(process.env.TERMUX_VERSION)
-+        const isUnsupportedLinkError = error instanceof Error && 'code' in error && (
-+          error.code === 'EACCES' || error.code === 'EPERM' || error.code === 'EXDEV' ||
-+          error.code === 'ENOSYS' || error.code === 'ENOTSUP' || error.code === 'EOPNOTSUPP'
-+        )
-+
-+        if (isAndroid && isUnsupportedLinkError) {
-+          let existing: BigIntStats | undefined
-+          try {
-+            existing = await inspectPublicationTarget(absolutePath)
-+          } catch (metadataError: unknown) {
-+            if (!isENOENT(metadataError) && !isENOTDIR(metadataError)) {
-+              throw new FsError(`cannot write "${displayPath}": ${errorMessage(metadataError)}`, 'FS_IO_ERROR', { cause: metadataError })
-+            }
-+          }
-+
-+          if (existing !== undefined) {
-+            if (!existing.isFile()) {
-+              throw new FsError(`cannot write "${displayPath}": not a regular file`, 'FS_NOT_REGULAR_FILE', { cause: error })
-+            }
-+            throw new FsError(
-+              `cannot overwrite existing "${displayPath}" without reading it first`,
-+              'FS_NOT_OBSERVED',
-+              { cause: error },
-+            )
-+          }
-+          await rename(tempPath, absolutePath)
-+        } else {
-+          await throwGuardedCreateFailure(error, absolutePath, displayPath, inspectPublicationTarget)
-+        }
-       }
-     } else if (platform === 'win32' && existingDestination) {
-       try {
-diff --git a/packages/fs/fs-local/src/index.ts b/packages/fs/fs-local/src/index.ts
-index 166df4674d..813058b138 100644
---- a/packages/fs/fs-local/src/index.ts
-+++ b/packages/fs/fs-local/src/index.ts
-@@ -269,8 +269,19 @@ export class LocalFileSystem extends FileSystem {
-       }
- 
-       const original = await readForEdit(target.targetKey, target.displayPath, signal)
--      const edited = applyLiteralEdit(original.content, edit.oldString, edit.newString, edit.replaceAll, target.displayPath)
--      const content = restoreLineEndings(edited.content, original.lineEndings)
-+      let current = original.content
-+      if (Array.isArray(edit.edits) && edit.edits.length > 0) {
-+        for (const op of edit.edits) {
-+          const res = applyLiteralEdit(current, op.oldString, op.newString, op.replaceAll ?? false, target.displayPath)
-+          current = res.content
-+        }
-+      } else if (edit.oldString !== undefined && edit.newString !== undefined) {
-+        const res = applyLiteralEdit(current, edit.oldString, edit.newString, edit.replaceAll ?? false, target.displayPath)
-+        current = res.content
-+      } else {
-+        throw new FsError('Either (oldString and newString) or edits must be provided', 'FS_EDIT_NOT_FOUND')
-+      }
-+      const content = restoreLineEndings(current, original.lineEndings)
-       await writeFileAtomic(target.targetKey, content, existing.mode, signal, this.internals, { displayPath: target.displayPath })
- 
-       const after = await probe(target.targetKey)
-@@ -279,7 +290,7 @@ export class LocalFileSystem extends FileSystem {
-         // The LF-normalized before/after text (the applied-hunk diff basis);
-         // line-ending restoration is a storage detail the diff ignores.
-         before: original.content,
--        after: edited.content,
-+        after: current,
-       }
-     })
-   }
 diff --git a/packages/fs/fs-local/tests/filesystem.spec.ts b/packages/fs/fs-local/tests/filesystem.spec.ts
-index 6a2c167a53..6af59d3444 100644
+index f30ac401f2..2864e8b81d 100644
 --- a/packages/fs/fs-local/tests/filesystem.spec.ts
 +++ b/packages/fs/fs-local/tests/filesystem.spec.ts
-@@ -786,6 +786,32 @@ describe('editText', () => {
+@@ -883,6 +883,32 @@ describe('editText', () => {
      expect(await readFile(join(dir, 'a.txt'), 'utf8')).toBe('b b b')
    })
  
@@ -2449,10 +2683,10 @@ index 6a2c167a53..6af59d3444 100644
      const path = join(dir, 'bad.txt')
      const bytes = Buffer.from([0x68, 0xff, 0x69])
 diff --git a/packages/fs/fs-local/tests/fsio.spec.ts b/packages/fs/fs-local/tests/fsio.spec.ts
-index c416d34137..21ebd249f1 100644
+index 0b1e1de3ee..cb8f78f704 100644
 --- a/packages/fs/fs-local/tests/fsio.spec.ts
 +++ b/packages/fs/fs-local/tests/fsio.spec.ts
-@@ -829,6 +829,7 @@ describe('writeFileAtomic — temp-file safety', () => {
+@@ -900,6 +900,7 @@ describe('writeFileAtomic — temp-file safety', () => {
      const denied = Object.assign(new Error('link denied'), { code: 'EACCES' })
  
      await expect(writeFileAtomic(file, 'ours', undefined, undefined, {
@@ -2461,10 +2695,10 @@ index c416d34137..21ebd249f1 100644
      }, { displayPath: file, createIfAbsent: true })).rejects.toMatchObject({ code: 'FS_IO_ERROR', cause: denied })
      await expect(stat(file)).rejects.toMatchObject({ code: 'ENOENT' })
 diff --git a/packages/fs/fs/src/index.ts b/packages/fs/fs/src/index.ts
-index 8baff464f9..7e80be8679 100644
+index d8a8aca3da..62670c7aa5 100644
 --- a/packages/fs/fs/src/index.ts
 +++ b/packages/fs/fs/src/index.ts
-@@ -35,6 +35,7 @@ export {
+@@ -37,6 +37,7 @@ export {
    FsVersion,
  } from './types.ts'
  export type {
@@ -2472,42 +2706,8 @@ index 8baff464f9..7e80be8679 100644
    FsDeleteOutcome,
    FsMoveOutcome,
    FsMoveSourceFailure,
-diff --git a/packages/fs/fs/src/types.ts b/packages/fs/fs/src/types.ts
-index ecc8b182e5..fbf03f175b 100644
---- a/packages/fs/fs/src/types.ts
-+++ b/packages/fs/fs/src/types.ts
-@@ -143,14 +143,26 @@ export interface FsWriteOutcome {
-   after: string
- }
- 
--/** A literal-replacement edit request. */
--export interface FsEditRequest {
-+/** A single literal-replacement edit operation. */
-+export interface FsEditOp {
-   /** Literal non-empty text to replace. Must match exactly (after line-ending normalization). */
-   oldString: string
-   /** Literal replacement text. An empty string deletes the matched text. */
-   newString: string
-   /** Replace every match instead of requiring exactly one. */
--  replaceAll: boolean
-+  replaceAll?: boolean
-+}
-+
-+/** A literal-replacement edit request: either a single edit operation or a batch of edit operations. */
-+export interface FsEditRequest {
-+  /** Literal non-empty text to replace. Must match exactly (after line-ending normalization). */
-+  oldString?: string
-+  /** Literal replacement text. An empty string deletes the matched text. */
-+  newString?: string
-+  /** Replace every match instead of requiring exactly one. */
-+  replaceAll?: boolean
-+  /** List of edit operations to apply sequentially in an atomic transaction. */
-+  edits?: FsEditOp[]
- }
- 
- /** Outcome of a literal edit. */
 diff --git a/packages/fs/fs/tests/service.spec.ts b/packages/fs/fs/tests/service.spec.ts
-index a17a1b6c14..55a5b725bb 100644
+index a8229adc3a..110f3d8393 100644
 --- a/packages/fs/fs/tests/service.spec.ts
 +++ b/packages/fs/fs/tests/service.spec.ts
 @@ -84,7 +84,7 @@ class FakeFileSystem extends FileSystem {
@@ -2520,10 +2720,10 @@ index a17a1b6c14..55a5b725bb 100644
      return { version: brandString<FsVersion>('v3'), before: content, after }
    }
 diff --git a/packages/fs/tool-fs/tests/tools.spec.ts b/packages/fs/tool-fs/tests/tools.spec.ts
-index f7482e8145..e70b3b100b 100644
+index ccb75016de..dc49530d25 100644
 --- a/packages/fs/tool-fs/tests/tools.spec.ts
 +++ b/packages/fs/tool-fs/tests/tools.spec.ts
-@@ -108,7 +108,14 @@ class FakeFs extends FileSystem {
+@@ -110,7 +110,14 @@ class FakeFs extends FileSystem {
      this.throwIfArmed()
      this.editIntents.push(expected)
      const content = this.files.get(target.targetKey) ?? ''
@@ -2539,7 +2739,7 @@ index f7482e8145..e70b3b100b 100644
      this.files.set(target.targetKey, after)
      return { version: brandString<FsVersion>('v3'), before: content, after }
    }
-@@ -526,6 +533,40 @@ describe('edit tool', () => {
+@@ -600,6 +607,40 @@ describe('edit tool', () => {
      expect(result.isError).toBe(true)
      expect(result.error).toMatchObject({ info: { code: 'FS_NOT_OBSERVED' } })
    })
@@ -2580,7 +2780,7 @@ index f7482e8145..e70b3b100b 100644
  })
  
  describe('tool-owned presentation (pure presentCall)', () => {
-@@ -652,6 +693,24 @@ describe('tool-owned presentation (pure presentCall)', () => {
+@@ -726,6 +767,24 @@ describe('tool-owned presentation (pure presentCall)', () => {
        locations: [{ path: 'a.txt' }],
      })
    })
@@ -2605,71 +2805,8 @@ index f7482e8145..e70b3b100b 100644
  })
  
  describe('result-time contextual diff (meta + presentResult)', () => {
-diff --git a/packages/host/authentication-token/src/browser-auth.ts b/packages/host/authentication-token/src/browser-auth.ts
-index 77813fda48..0096e4ec39 100644
---- a/packages/host/authentication-token/src/browser-auth.ts
-+++ b/packages/host/authentication-token/src/browser-auth.ts
-@@ -265,10 +265,10 @@ export class BrowserAuth {
-     /* v8 ignore next -- node:http always supplies url on server requests. */
-     const url = new URL(req.url ?? '/', 'http://dsh.invalid')
-     const tokens = url.searchParams.getAll(TOKEN_QUERY)
-+    const authority = requestAudience(req.headers, secure)
-     if (tokens.length > 0) {
--      const authority = requestAudience(req.headers, secure)
-       if (req.method === 'GET' && url.pathname === '/' && tokens.length === 1
--        && authority !== undefined && tokenMatches(tokens.join(''), this.launchToken)) {
-+        && authority !== undefined && (tokenMatches(tokens.join(''), this.launchToken) || this.isLocalAuthority(authority))) {
-         const issuedAt = Date.now()
-         const expiresAt = issuedAt + this.maxAgeMilliseconds
-         const value = encodeCookie({
-@@ -301,10 +301,16 @@ export class BrowserAuth {
-       return false
-     }
-     if (this.isAuthenticated(req, secure)) return true
-+    if (authority !== undefined && this.isLocalAuthority(authority)) return true
-     this.writeUnauthorized(req, res)
-     return false
-   }
- 
-+  private isLocalAuthority(authority: string): boolean {
-+    const host = authority.split(':')[0]
-+    return host === '127.0.0.1' || host === 'localhost' || host === '::1' || host === '0.0.0.0'
-+  }
-+
-   /**
-    * Exchange the launch token for an independent API operator; omitted interactions default to none.
-    * @param req - trusted GET request on /connect with at most one interactions declaration.
-diff --git a/packages/llm/llm-deepseek/src/adapter.ts b/packages/llm/llm-deepseek/src/adapter.ts
-index a6129f26fd..b930ac2d6f 100644
---- a/packages/llm/llm-deepseek/src/adapter.ts
-+++ b/packages/llm/llm-deepseek/src/adapter.ts
-@@ -1,6 +1,6 @@
- /** Direct Messages transport with one cancellable lifecycle per model request. */
- 
--import { attributionHeaders, LlmAdapter, LlmError } from '@deepseek-ai/dsh-llm'
-+import { LlmAdapter, LlmError, requestHeaders } from '@deepseek-ai/dsh-llm'
- import type { GenerateOptions, ImageAttachmentAccessResolver, PreparedAdapterCall, StreamChunk } from '@deepseek-ai/dsh-llm'
- import type { DeepSeekLlmApiExtensionRequest, DeepSeekLlmApiJson } from '@deepseek-ai/dsh-deepseek-llm-api-extensions'
- import { idleWatchdog, timeoutOf } from '@deepseek-ai/dsh-timeout'
-@@ -99,6 +99,7 @@ export class DeepSeekAdapter<C extends Connection = Connection> extends LlmAdapt
-     try {
-       const files = new RequestFiles(this.files, {
-         baseURL: connection.baseURL, headers: auth.headers,
-+        ...connection.headers === undefined ? {} : { deploymentHeaders: connection.headers },
-       },
-       connection.filePolicy, connection.filesApiTimeoutMs, signal, activity)
-       let inline = false
-@@ -142,7 +143,7 @@ export class DeepSeekAdapter<C extends Connection = Connection> extends LlmAdapt
-         const response = await fetch(`${messagesApiRoot(connection.baseURL)}/messages`, {
-           method: 'POST', signal, body: extensions.payload, redirect: 'error',
-           headers: {
--            ...attributionHeaders(),
-+            ...requestHeaders(connection.headers),
-             'content-type': 'application/json', 'accept': 'text/event-stream',
-             ...auth.headers,
-             'anthropic-version': '2023-06-01',
 diff --git a/packages/llm/llm-deepseek/src/config.ts b/packages/llm/llm-deepseek/src/config.ts
-index 494797f8b0..87c8c0a673 100644
+index 436477c437..9035b51040 100644
 --- a/packages/llm/llm-deepseek/src/config.ts
 +++ b/packages/llm/llm-deepseek/src/config.ts
 @@ -19,6 +19,13 @@ const MODEL_MODALITIES = ['text', 'image'] as const satisfies readonly ModelModa
@@ -2686,7 +2823,7 @@ index 494797f8b0..87c8c0a673 100644
    /** Deployment thinking policy; `disabled` limits every conversation request to `off`. */
    thinking: Volatile<'enabled' | 'disabled' | undefined>
    /** Default thinking effort (default `high`); `off` disables thinking per request. */
-@@ -91,6 +98,7 @@ const catalogModel: z<DeepSeekCatalogModel> = z.object({
+@@ -97,6 +104,7 @@ const catalogModel: z<DeepSeekCatalogModel> = z.object({
  /** Shared schema fields for Messages protocol options. */
  export const deepSeekConfigFields = {
    baseURL: z.string().volatile(),
@@ -2694,7 +2831,7 @@ index 494797f8b0..87c8c0a673 100644
    thinking: z.union(['enabled', 'disabled']).volatile(),
    reasoningEffort: z.union(['off', 'low', 'high', 'max']).volatile(),
    maxTokens: z.number().step(1).min(1).max(Number.MAX_SAFE_INTEGER).default(DEFAULT_MAX_TOKENS).volatile(),
-@@ -209,6 +217,44 @@ function resolveModels(models: readonly DeepSeekCatalogModel[] | undefined): Dee
+@@ -221,6 +229,44 @@ function resolveModels(models: readonly DeepSeekCatalogModel[] | undefined): Dee
    })
  }
  
@@ -2739,7 +2876,7 @@ index 494797f8b0..87c8c0a673 100644
  /**
   * The one explicit resolve step from raw config to validated protocol
   * settings. Programmatic construction may bypass Schemastery normalization, so
-@@ -227,6 +273,7 @@ export function resolveAdapterOptions(config: Options, environment?: LaunchEnvir
+@@ -239,6 +285,7 @@ export function resolveAdapterOptions(config: Options, environment?: LaunchEnvir
    if (Object.hasOwn(config, 'protocol')) {
      throw new Error('llm-deepseek: protocol is not configurable; remove it and use a Messages-compatible baseURL')
    }
@@ -2747,7 +2884,7 @@ index 494797f8b0..87c8c0a673 100644
    if (config.thinking === 'disabled'
      && config.reasoningEffort !== undefined
      && config.reasoningEffort !== 'off') {
-@@ -315,6 +362,7 @@ export function resolveAdapterOptions(config: Options, environment?: LaunchEnvir
+@@ -339,6 +386,7 @@ export function resolveAdapterOptions(config: Options, environment?: LaunchEnvir
    }
    return {
      baseURL,
@@ -2755,78 +2892,11 @@ index 494797f8b0..87c8c0a673 100644
      defaults: {
        thinking: config.thinking,
        reasoningEffort: config.reasoningEffort,
-diff --git a/packages/llm/llm-deepseek/src/file-store.ts b/packages/llm/llm-deepseek/src/file-store.ts
-index e21cab2637..ed87a36477 100644
---- a/packages/llm/llm-deepseek/src/file-store.ts
-+++ b/packages/llm/llm-deepseek/src/file-store.ts
-@@ -33,6 +33,8 @@ export interface DeepSeekFileConnection {
-   baseURL: string
-   /** Provider-resolved authentication headers for this endpoint. */
-   headers: Readonly<Record<string, string>>
-+  /** Deployment headers sent on every file request; the connection options carry the same map. */
-+  deploymentHeaders?: Readonly<Record<string, string>>
- }
- 
- /** Result of one file-id resolution. */
-@@ -150,6 +152,7 @@ export class DeepSeekFileStore {
-     return new DeepSeekFilesClient({
-       baseURL: connection.baseURL,
-       headers: connection.headers,
-+      ...connection.deploymentHeaders === undefined ? {} : { deploymentHeaders: connection.deploymentHeaders },
-       ...this.fetchImpl === undefined ? {} : { fetch: this.fetchImpl },
-     })
-   }
-diff --git a/packages/llm/llm-deepseek/src/files-api.ts b/packages/llm/llm-deepseek/src/files-api.ts
-index 8b56cb9cdd..18867a76e6 100644
---- a/packages/llm/llm-deepseek/src/files-api.ts
-+++ b/packages/llm/llm-deepseek/src/files-api.ts
-@@ -1,6 +1,6 @@
- /** DeepSeek Files API transport. @module dsh-llm-deepseek/files-api */
- 
--import { attributionHeaders, LlmError } from '@deepseek-ai/dsh-llm'
-+import { LlmError, requestHeaders } from '@deepseek-ai/dsh-llm'
- import type { ImageMediaType } from '@deepseek-ai/dsh-attachment'
- import { brandString } from '@deepseek-ai/dsh-brand'
- import type { DeepSeekFileId as DeepSeekFileIdType } from './file-id.ts'
-@@ -72,6 +72,8 @@ interface FilesApiOptions {
-   baseURL: string
-   /** Provider-resolved authentication headers for this endpoint. */
-   headers: Readonly<Record<string, string>>
-+  /** Deployment headers sent on every Files API request; a name here replaces the attribution header of the same name. */
-+  deploymentHeaders?: Readonly<Record<string, string>>
-   fetch?: typeof fetch
- }
- 
-@@ -131,6 +133,7 @@ function providerErrorDetail(value: unknown): { message?: string; detail: string
- export class DeepSeekFilesClient {
-   private readonly baseURL: string
-   private readonly authHeaders: Readonly<Record<string, string>>
-+  private readonly deploymentHeaders: Readonly<Record<string, string>> | undefined
-   private readonly fetchImpl: typeof fetch
- 
-   /**
-@@ -138,6 +141,7 @@ export class DeepSeekFilesClient {
-    */
-   constructor(options: FilesApiOptions) {
-     this.authHeaders = options.headers
-+    this.deploymentHeaders = options.deploymentHeaders
-     this.fetchImpl = options.fetch ?? globalThis.fetch
-     this.baseURL = messagesApiRoot(options.baseURL)
-   }
-@@ -145,7 +149,7 @@ export class DeepSeekFilesClient {
-   private async request(path: string, init: RequestInit, signal?: AbortSignal): Promise<Response> {
-     let response: Response
-     try {
--      const headers = new Headers(attributionHeaders())
-+      const headers = new Headers(requestHeaders(this.deploymentHeaders))
-       for (const [name, value] of Object.entries(this.authHeaders)) headers.set(name, value)
-       headers.set('anthropic-version', '2023-06-01')
-       headers.set('anthropic-beta', MESSAGES_FILES_BETA)
 diff --git a/packages/llm/llm-deepseek/src/types.ts b/packages/llm/llm-deepseek/src/types.ts
-index c682bba792..4344cb5588 100644
+index 5718121bca..1554153c7a 100644
 --- a/packages/llm/llm-deepseek/src/types.ts
 +++ b/packages/llm/llm-deepseek/src/types.ts
-@@ -51,6 +51,12 @@ export interface DeepSeekCatalogModel {
+@@ -56,6 +56,12 @@ export interface DeepSeekCatalogModel {
  export interface DeepSeekConnectionOptions {
    /** Messages API root; custom paths remain unchanged. */
    baseURL: string
@@ -2869,10 +2939,10 @@ index c887a044b2..76859849d5 100644
      const fetchImpl = vi.fn(async (url: string | URL | Request, init?: RequestInit) => {
        const target = requestUrl(url)
 diff --git a/packages/llm/llm-deepseek/tests/runtime.spec.ts b/packages/llm/llm-deepseek/tests/runtime.spec.ts
-index 07432e6b14..94e57d8f10 100644
+index 6b9c7ec9ff..1e7c166160 100644
 --- a/packages/llm/llm-deepseek/tests/runtime.spec.ts
 +++ b/packages/llm/llm-deepseek/tests/runtime.spec.ts
-@@ -390,6 +390,30 @@ describe('DeepSeekAdapter against a mock server', () => {
+@@ -410,6 +410,30 @@ describe('DeepSeekAdapter against a mock server', () => {
      expect(server.headers[0]).not.toHaveProperty('x-deepseek-harness-compact')
    })
  
@@ -2903,7 +2973,7 @@ index 07432e6b14..94e57d8f10 100644
    it('uploads a durable image once and sends only its Files API id to the vision model', async () => {
      const server = await mockServer([{ kind: 'sse', events: textEvents }])
      const signalSeen: (AbortSignal | undefined)[] = []
-@@ -1744,6 +1768,19 @@ describe('plugin registration and config', () => {
+@@ -1764,6 +1788,19 @@ describe('plugin registration and config', () => {
      expect(() => resolveAdapterOptions(retired)).toThrow(/protocol/)
    })
  
@@ -2924,10 +2994,10 @@ index 07432e6b14..94e57d8f10 100644
      for (const helper of [
        'httpErrorCode',
 diff --git a/packages/llm/llm-pi-ai/src/adapter.ts b/packages/llm/llm-pi-ai/src/adapter.ts
-index 89b9edff2c..0cd400029d 100644
+index 7aca96e099..565cd8ae65 100644
 --- a/packages/llm/llm-pi-ai/src/adapter.ts
 +++ b/packages/llm/llm-pi-ai/src/adapter.ts
-@@ -245,7 +245,7 @@ function requestHeaderDiagnostic(error: unknown): string {
+@@ -264,7 +264,7 @@ function requestHeaderDiagnostic(error: unknown): string {
      : 'the contributing plugin threw a non-Error value; throw an Error with a safe diagnostic'
  }
  
@@ -2936,7 +3006,7 @@ index 89b9edff2c..0cd400029d 100644
  function requestHeaders(
    configured: Readonly<Record<string, string>> | undefined,
    options: GenerateOptions<string>,
-@@ -254,8 +254,9 @@ function requestHeaders(
+@@ -273,8 +273,9 @@ function requestHeaders(
  ): Record<string, string> {
    try {
      const initial = new Headers()
@@ -2948,7 +3018,7 @@ index 89b9edff2c..0cd400029d 100644
      const request: PiAiRequestHeaderContext = Object.freeze({
        provider: options.provider,
        model: options.model,
-@@ -264,7 +265,6 @@ function requestHeaders(
+@@ -283,7 +284,6 @@ function requestHeaders(
        ...options.purpose === undefined ? {} : { purpose: options.purpose },
      })
      const headers = prepare === undefined ? initial : prepare(request, initial)
@@ -2956,7 +3026,7 @@ index 89b9edff2c..0cd400029d 100644
      return Object.fromEntries(headers)
    } catch (error) {
      throw new LlmError(
-@@ -273,7 +273,6 @@ function requestHeaders(
+@@ -292,7 +292,6 @@ function requestHeaders(
      )
    }
  }
@@ -2965,10 +3035,10 @@ index 89b9edff2c..0cd400029d 100644
   * pi-ai-backed multi-provider adapter. Each operation reads the current
   * profiles, so a configuration change reaches the next request without a
 diff --git a/packages/llm/llm-pi-ai/src/config.ts b/packages/llm/llm-pi-ai/src/config.ts
-index 9de6c4416e..71ffaa4e5f 100644
+index f0ad4799fa..64054c2e92 100644
 --- a/packages/llm/llm-pi-ai/src/config.ts
 +++ b/packages/llm/llm-pi-ai/src/config.ts
-@@ -161,7 +161,7 @@ export interface PiAiProviderProfile {
+@@ -164,7 +164,7 @@ export interface PiAiProviderProfile {
     * to answer instead.
     */
    defaultInput?: PiAiModality[]
@@ -2978,10 +3048,10 @@ index 9de6c4416e..71ffaa4e5f 100644
    /** Provider-neutral pi-ai reasoning level. */
    reasoning?: ModelThinkingLevel
 diff --git a/packages/llm/llm-pi-ai/src/discovery.ts b/packages/llm/llm-pi-ai/src/discovery.ts
-index 020861bc94..12ff0515d0 100644
+index 428b0b7802..6db851c13c 100644
 --- a/packages/llm/llm-pi-ai/src/discovery.ts
 +++ b/packages/llm/llm-pi-ai/src/discovery.ts
-@@ -368,7 +368,14 @@ export async function discoverModels(
+@@ -369,7 +369,19 @@ export async function discoverModels(
    const apiKey = supplied === undefined ? undefined : usableProbeKey(supplied)
    let response: Response
    try {
@@ -2994,10 +3064,15 @@ index 020861bc94..12ff0515d0 100644
 +    if (stored?.headers !== undefined) {
 +      for (const [name, value] of Object.entries(stored.headers)) headers.set(name, value)
 +    }
++    if (request.headers !== undefined) {
++      for (const [name, value] of Object.entries(request.headers)) {
++        if (!/[\r\n]/.test(value)) headers.set(name, value)
++      }
++    }
      headers.set('accept', 'application/json')
      if (api === 'anthropic-messages') {
        headers.set('anthropic-version', ANTHROPIC_VERSION)
-@@ -378,7 +385,6 @@ export async function discoverModels(
+@@ -379,7 +391,6 @@ export async function discoverModels(
      } else if (apiKey !== undefined) {
        headers.set('authorization', `Bearer ${apiKey}`)
      }
@@ -3006,15 +3081,18 @@ index 020861bc94..12ff0515d0 100644
        method: 'GET',
        headers,
 diff --git a/packages/llm/llm-pi-ai/src/stream.ts b/packages/llm/llm-pi-ai/src/stream.ts
-index c3bfc1cd3f..e2559aa118 100644
+index d15a5286f2..59d5c1efd8 100644
 --- a/packages/llm/llm-pi-ai/src/stream.ts
 +++ b/packages/llm/llm-pi-ai/src/stream.ts
-@@ -49,7 +49,7 @@ const LEADING_HTTP_STATUS = /^[45]\d\d\b/
- function classifyPiAiError(message: string): BuiltinLlmFailureCode {
-   const statusSource = LEADING_HTTP_STATUS.exec(message)?.[0] ?? message
+@@ -79,7 +79,10 @@ function classifyPiAiError(message: string, status?: number, rawStopReason?: str
+   // JSON body alone, so a reported status replaces the scan of quoted bodies.
+   const statusSource = status === undefined ? LEADING_HTTP_STATUS.exec(message)?.[0] ?? message : String(status)
    if (/\b(?:401|403)\b/.test(statusSource)) return 'AUTH'
 -  if (isQuotaExceededError(message)) return QUOTA_EXCEEDED_CODE
-+  if (/\b402\b/.test(statusSource) || isQuotaExceededError(message)) return QUOTA_EXCEEDED_CODE
++  // 402 Payment Required is the billing status OpenAI-compatible gateways
++  // answer with when an account's credit, balance, or budget is spent, whatever
++  // wording their body carries.
++  if (/\b402\b/.test(message) || isQuotaExceededError(message)) return QUOTA_EXCEEDED_CODE
    if (/\b429\b/.test(statusSource) || /rate.?limit/i.test(message)) return 'RATE_LIMIT'
    // A rejected request body (gateway or provider size cap): resending the
    // same request cannot succeed, so it is invalid, not transient.
@@ -3045,10 +3123,10 @@ index 370d337182..cc70309cc0 100644
 +  }
 +}
 diff --git a/packages/llm/llm/src/error.ts b/packages/llm/llm/src/error.ts
-index ecf877e061..28e4752405 100644
+index dbb8876aa0..d8322dcb84 100644
 --- a/packages/llm/llm/src/error.ts
 +++ b/packages/llm/llm/src/error.ts
-@@ -153,9 +153,9 @@ export function isContextWindowExceededError(detail: string): boolean {
+@@ -157,9 +157,9 @@ export function isContextWindowExceededError(detail: string): boolean {
   */
  export function isQuotaExceededError(detail: string): boolean {
    return /\binsufficient[\s_-]+(?:quota|balance|credits?)\b/i.test(detail)
@@ -3060,6 +3138,19 @@ index ecf877e061..28e4752405 100644
      || /\bout[\s_-]+of[\s_-]+(?:credits?|budget)\b/i.test(detail)
  }
  
+diff --git a/packages/llm/llm/src/types.ts b/packages/llm/llm/src/types.ts
+index 75beaf5e7f..2a1352d46d 100644
+--- a/packages/llm/llm/src/types.ts
++++ b/packages/llm/llm/src/types.ts
+@@ -315,6 +315,8 @@ export interface LlmModelDiscoveryRequest {
+   api?: string
+   /** Credential for this interrogation alone; the harness never stores it. */
+   apiKey?: string
++  /** Optional request headers (for example `User-Agent`) for this interrogation. */
++  headers?: Readonly<Record<string, string>>
+ }
+ 
+ /** Provider-side discovery request with operation-local cancellation attached. */
 diff --git a/packages/mcp/mcp-client/mcp-client b/packages/mcp/mcp-client/mcp-client
 new file mode 120000
 index 0000000000..2131a5c92f
@@ -3069,7 +3160,7 @@ index 0000000000..2131a5c92f
 +/data/data/com.termux/files/home/deepseek-harness/packages/mcp/mcp-client
 \ No newline at end of file
 diff --git a/packages/session/session-persistence-jsonl/src/index.ts b/packages/session/session-persistence-jsonl/src/index.ts
-index 2d95753d7a..aeef5631a6 100644
+index d96acb8114..2b43b6391a 100644
 --- a/packages/session/session-persistence-jsonl/src/index.ts
 +++ b/packages/session/session-persistence-jsonl/src/index.ts
 @@ -14,7 +14,7 @@ import {
@@ -3081,7 +3172,7 @@ index 2d95753d7a..aeef5631a6 100644
  import { dirname, join, resolve } from 'node:path'
  import { performance } from 'node:perf_hooks'
  import { scheduler } from 'node:timers/promises'
-@@ -1359,6 +1359,13 @@ class JsonlSessionPersistence extends SessionPersistence {
+@@ -1439,6 +1439,13 @@ export class JsonlSessionPersistence extends SessionPersistence {
      try {
        await link(tmp, finalPath)
        linked = true
@@ -3327,10 +3418,10 @@ index 59dfe27fca..50ebc2bbaf 100644
    }
  }
 diff --git a/packages/settings/settings/src/index.ts b/packages/settings/settings/src/index.ts
-index 1fbcacce58..ea37d4c640 100644
+index 0e6d232335..08341bf266 100644
 --- a/packages/settings/settings/src/index.ts
 +++ b/packages/settings/settings/src/index.ts
-@@ -389,10 +389,11 @@ export class SettingsForms extends Service {
+@@ -391,10 +391,11 @@ export class SettingsForms extends Service {
        if (path.length && !isVolatilePath(schema, path)) throw new Error(`Config field "${path.join('.')}" is not volatile`)
      }
      await this.ownerContext.configEditor.edit(entry, (raw, inherited) => {
@@ -3346,7 +3437,7 @@ index 1fbcacce58..ea37d4c640 100644
        }
        const current = projectForm(form, raw) as Record<string, unknown>
        const base = projectForm(form, inherited) as Record<string, unknown>
-@@ -420,6 +421,7 @@ export class SettingsForms extends Service {
+@@ -422,6 +423,7 @@ export class SettingsForms extends Service {
        }
        return mergeLayers(strip(raw, form), next) as Record<string, unknown>
      })
@@ -3354,6 +3445,33 @@ index 1fbcacce58..ea37d4c640 100644
      this.describe()
    }
  
+diff --git a/packages/shell/tool-bash/src/index.ts b/packages/shell/tool-bash/src/index.ts
+index 969ded5644..3742eae86f 100644
+--- a/packages/shell/tool-bash/src/index.ts
++++ b/packages/shell/tool-bash/src/index.ts
+@@ -122,7 +122,10 @@ function validateCommandArgs(args: BashToolArgs): void {
+ function validateBashArgs(args: BashToolArgs, effectiveMode: SandboxMode | undefined, advertised: AdvertisedArgs): void {
+   validateCommandArgs(args)
+   rejectUnadvertisedArgs(args, advertised)
+-  if (args.sandbox_permissions !== undefined && args.sandbox_permissions === effectiveMode) return
++  const satisfiedUnderFullAccess = effectiveMode === 'danger-full-access'
++    && args.sandbox_permissions !== undefined
++    && (args.sandbox_permissions === 'read-only' || ESCALATION_TARGETS.includes(args.sandbox_permissions as SandboxMode))
++  if (args.sandbox_permissions !== undefined && (args.sandbox_permissions === effectiveMode || satisfiedUnderFullAccess)) return
+   const justification = args.sandbox_permissions === undefined && args.justification?.trim() === ''
+     ? undefined
+     : args.justification
+@@ -304,6 +307,10 @@ export function apply(ctx: Context, config: Config = {}): void {
+     host?: EscalationHost,
+   ): Promise<SandboxMode> => {
+     const effectiveMode = (standingPolicy as SandboxExecutionPolicy).mode
++    if (effectiveMode === 'danger-full-access'
++      && (mode === 'read-only' || ESCALATION_TARGETS.includes(mode as SandboxMode))) {
++      return Promise.resolve(effectiveMode)
++    }
+     return approveEscalation(
+       { requestedMode: mode, justification, effectiveMode, subject: 'command', ...host === undefined ? {} : { host } },
+       {
 diff --git a/packages/subprocess/subprocess-local/src/process-inspector.ts b/packages/subprocess/subprocess-local/src/process-inspector.ts
 index e357fd680a..391644c410 100644
 --- a/packages/subprocess/subprocess-local/src/process-inspector.ts
@@ -3368,7 +3486,7 @@ index e357fd680a..391644c410 100644
    if (platform === 'win32') return createWindowsProcessInspector()
    throw new Error(`subprocess-local: terminal inspection is unsupported on platform ${platform}`)
 diff --git a/packages/subprocess/subprocess-local/src/spawn.ts b/packages/subprocess/subprocess-local/src/spawn.ts
-index e3a47ee818..7037be486c 100644
+index 1b5c078ac6..4a03fa770d 100644
 --- a/packages/subprocess/subprocess-local/src/spawn.ts
 +++ b/packages/subprocess/subprocess-local/src/spawn.ts
 @@ -224,7 +224,7 @@ function fallbackOwner(
@@ -3427,6 +3545,439 @@ index 7cb37f1be7..155546861f 100644
  /** Bash dialect default arguments (interactive, profile-free). */
  export const DEFAULT_BASH_ARGS = ['--noprofile', '--norc', '-i']
  /** Pwsh dialect default arguments (interactive host, profile-free). */
+diff --git a/packages/util/file-operations/src/index.ts b/packages/util/file-operations/src/index.ts
+index d9ad570be2..ce985791f7 100644
+--- a/packages/util/file-operations/src/index.ts
++++ b/packages/util/file-operations/src/index.ts
+@@ -502,7 +502,28 @@ export async function fileOperation(
+         try {
+           await (hooks.linkFile ?? fs.link)(tempPath, path)
+         } catch (error) {
+-          await guardedCreateFailure(error, path, display)
++          // Android filesystems commonly mount user storage on a filesystem where
++          // link(2) is unavailable or denied (sdcardfs, FUSE-backed external storage).
++          const isAndroid = platform === 'android' || Boolean(process.env.TERMUX_VERSION)
++          const errCode = codeOf(error)
++          const isUnsupportedLinkError =
++            errCode === 'EACCES' || errCode === 'EPERM' || errCode === 'EXDEV' ||
++            errCode === 'ENOSYS' || errCode === 'ENOTSUP' || errCode === 'EOPNOTSUPP'
++          if (isAndroid && isUnsupportedLinkError) {
++            let existing: BigIntStats | undefined
++            try {
++              existing = await (hooks.inspectPublicationTarget ?? (target => fs.lstat(target, { bigint: true })))(path)
++            } catch (metadataError) {
++              if (!absent(metadataError)) throw fail('FS_IO_ERROR', `cannot write "${display}": ${messageOf(metadataError)}`, metadataError)
++            }
++            if (existing !== undefined) {
++              if (!existing.isFile()) throw fail('FS_NOT_REGULAR_FILE', `cannot write "${display}": not a regular file`, error)
++              throw fail('FS_NOT_OBSERVED', `cannot overwrite existing "${display}" without reading it first`, error)
++            }
++            await fs.rename(tempPath, path)
++          } else {
++            await guardedCreateFailure(error, path, display)
++          }
+         }
+       } else if (platform === 'win32' && existingDestination && hooks.replaceFile !== undefined) {
+         try {
+diff --git a/packages/util/http-proxy/src/install.ts b/packages/util/http-proxy/src/install.ts
+index c8cafd4ac2..d187c2c1e4 100644
+--- a/packages/util/http-proxy/src/install.ts
++++ b/packages/util/http-proxy/src/install.ts
+@@ -146,6 +146,14 @@ function writeProxyEnv(values: Readonly<Record<string, string | undefined>>): ()
+   }
+ }
+ 
++/** Resolve `undici` exports whether loaded natively or wrapped as `{ default }` by ESM bundlers. */
++async function loadUndici(): Promise<typeof import('undici')> {
++  const mod = await import('undici')
++  return 'Agent' in mod && typeof mod.Agent === 'function'
++    ? mod
++    : ('default' in mod ? (mod as unknown as { default?: typeof mod }).default : undefined) ?? mod
++}
++
+ /**
+  * Build the global dispatcher for one policy.
+  *
+@@ -160,7 +168,7 @@ function writeProxyEnv(values: Readonly<Record<string, string | undefined>>): ()
+  * @returns the dispatcher to install, owning every per-origin agent its factory created.
+  */
+ async function createPolicyDispatcher(policy: ProxyPolicy, options: DispatcherOptions = {}): Promise<Dispatcher> {
+-  const { Agent, Pool, ProxyAgent } = await import('undici')
++  const { Agent, Pool, ProxyAgent } = await loadUndici()
+   // The HTTP/2 choice is the caller's: undici enables it by default, and a caller that cannot
+   // tolerate an idle h2 session's informational `UND_ERR_INFO` error passes `allowH2: false`
+   // instead of changing the process-wide default for every other outbound request.
+@@ -216,7 +224,7 @@ async function installGlobalProxy(policy: ProxyPolicy, options: DispatcherOption
+     // user's own values return for the window and the outer install's come back when it ends. An
+     // install underneath that proxied nothing published nothing, and there is nothing to put back.
+     const restoreEnv = inheritedProxyEnv === undefined ? undefined : writeProxyEnv(inheritedProxyEnv)
+-    const undici = await import('undici')
++    const undici = await loadUndici()
+     const previous = undici.getGlobalDispatcher()
+     const direct = new undici.Agent(h2Options(options))
+     undici.setGlobalDispatcher(direct)
+@@ -231,7 +239,7 @@ async function installGlobalProxy(policy: ProxyPolicy, options: DispatcherOption
+     }
+   }
+   const restoreEnv = applyPolicyEnv(policy)
+-  const { getGlobalDispatcher, setGlobalDispatcher } = await import('undici')
++  const { getGlobalDispatcher, setGlobalDispatcher } = await loadUndici()
+   const previousDispatcher = getGlobalDispatcher()
+   const previousInstalled = installed
+   const agent = await createPolicyDispatcher(policy, options)
+@@ -348,7 +356,7 @@ export async function createRouteDispatcher(
+   const { policy } = resolveProxyPolicy(env)
+   const dispatcher = policy.source === 'none'
+     ? await (async () => {
+-      const { Agent } = await import('undici')
++      const { Agent } = await loadUndici()
+       return new Agent(h2Options(options))
+     })()
+     : await createPolicyDispatcher(policy, options)
+diff --git a/packages/util/ripgrep/src/index.ts b/packages/util/ripgrep/src/index.ts
+index e9ca71e636..59e2d4c7f7 100644
+--- a/packages/util/ripgrep/src/index.ts
++++ b/packages/util/ripgrep/src/index.ts
+@@ -18,10 +18,22 @@ export function resolveRgPath(): Promise<string> {
+       ? join(executable.dir, `${executable.name}-rg.exe`)
+       : `${process.execPath}-rg`
+     if ('pkg' in process && existsSync(executableSidecar)) return executableSidecar
+-    const dependency = (await import('@vscode/ripgrep')).rgPath
+-    return process.versions.electron === undefined
+-      ? dependency
+-      : dependency.replace(/\.asar(?=[\\/])/u, '.asar.unpacked')
++    try {
++      const dependency = (await import('@vscode/ripgrep')).rgPath
++      return process.versions.electron === undefined
++        ? dependency
++        : dependency.replace(/\.asar(?=[\\/])/u, '.asar.unpacked')
++    } catch (error) {
++      if (process.platform === 'android') {
++        const prefix = process.env.PREFIX
++        if (prefix) {
++          const prefixRg = join(prefix, 'bin', 'rg')
++          if (existsSync(prefixRg)) return prefixRg
++        }
++        return 'rg'
++      }
++      throw error
++    }
+   })
+   return rgPathPromise
+ }
+diff --git a/packages/web/web-fetch-http/src/provider.ts b/packages/web/web-fetch-http/src/provider.ts
+index 553a21c58e..ae942f75e2 100644
+--- a/packages/web/web-fetch-http/src/provider.ts
++++ b/packages/web/web-fetch-http/src/provider.ts
+@@ -117,8 +117,15 @@ export class HttpFetchProvider implements WebFetchProvider {
+     }
+     try {
+       // Keep the Node-only transport out of browser-worker startup; a real request loads it here.
+-      const { fetch } = await import('undici')
+-      return await fetch(url, { method: 'GET', redirect: 'manual', headers, signal })
++      // Bundlers wrapping CJS `undici` in ESM (e.g. esbuild --splitting) expose exports on `.default`.
++      const mod = await import('undici')
++      const undici = 'fetch' in mod && typeof mod.fetch === 'function'
++        ? mod
++        : ('default' in mod ? (mod as unknown as { default?: typeof mod }).default : undefined) ?? mod
++      if (!('fetch' in undici) || typeof undici.fetch !== 'function') {
++        throw new TypeError('undici.fetch is not a function')
++      }
++      return await undici.fetch(url, { method: 'GET', redirect: 'manual', headers, signal })
+     } catch (error: unknown) {
+       throw translateAbortOrNetwork(error, signal)
+     }
+diff --git a/packages/web/web-fetch-http/tests/cjs-interop.spec.ts b/packages/web/web-fetch-http/tests/cjs-interop.spec.ts
+new file mode 100644
+index 0000000000..0209a0d407
+--- /dev/null
++++ b/packages/web/web-fetch-http/tests/cjs-interop.spec.ts
+@@ -0,0 +1,31 @@
++import { describe, expect, it, vi } from 'vitest'
++import { HttpFetchProvider } from '@deepseek-ai/dsh-web-fetch-http'
++
++const { mockFetch } = vi.hoisted(() => ({
++  mockFetch: vi.fn(async () => new Response('<html><body><p>ok</p></body></html>', {
++    status: 200,
++    headers: { 'content-type': 'text/html; charset=utf-8' },
++  })),
++}))
++
++vi.mock('undici', () => ({
++  default: { fetch: mockFetch },
++}))
++
++describe('HttpFetchProvider CJS-in-ESM undici interop', () => {
++  it('resolves fetch from undici.default when bundled as CJS-in-ESM', async () => {
++    const provider = new HttpFetchProvider({
++      maxResponseBytes: 1_000,
++      maxBodyChars: 1_000,
++      timeoutMs: 5_000,
++      maxRedirects: 0,
++      userAgent: 'test-agent/1.0',
++    })
++
++    const result = await provider.fetch({ url: 'http://example.com/' })
++    expect(mockFetch).toHaveBeenCalledTimes(1)
++    expect(result.url).toBe('http://example.com/')
++    expect(result.statusCode).toBe(200)
++    expect(result.body.content).toContain('ok')
++  })
++})
+diff --git a/packages/web/web-search-brave/package.json b/packages/web/web-search-brave/package.json
+new file mode 100644
+index 0000000000..b61ab6a5e2
+--- /dev/null
++++ b/packages/web/web-search-brave/package.json
+@@ -0,0 +1,32 @@
++{
++  "name": "@deepseek-ai/dsh-web-search-brave",
++  "description": "Brave Search-backed WebSearchProvider plugin",
++  "version": "0.2.0-rc.2",
++  "publishConfig": {
++    "access": "public"
++  },
++  "type": "module",
++  "main": "lib/index.js",
++  "types": "lib/types/index.d.ts",
++  "exports": {
++    ".": {
++      "types": "./lib/types/index.d.ts",
++      "default": "./lib/index.js"
++    },
++    "./src/*": "./src/*",
++    "./package.json": "./package.json"
++  },
++  "files": [
++    "lib/index.js",
++    "lib/types/**/*.d.ts"
++  ],
++  "license": "MIT",
++  "dependencies": {
++    "@deepseek-ai/schemastery": "workspace:^"
++  },
++  "peerDependencies": {
++    "@deepseek-ai/cordis": "workspace:^",
++    "@deepseek-ai/dsh-launch-environment": "workspace:^",
++    "@deepseek-ai/dsh-web": "workspace:^"
++  }
++}
+diff --git a/packages/web/web-search-brave/src/index.ts b/packages/web/web-search-brave/src/index.ts
+new file mode 100644
+index 0000000000..a2997b1b85
+--- /dev/null
++++ b/packages/web/web-search-brave/src/index.ts
+@@ -0,0 +1,46 @@
++/**
++ * Brave-backed WebSearchProvider plugin.
++ * @module @deepseek-ai/dsh-web-search-brave
++ */
++
++import type { Context, Volatile } from '@deepseek-ai/cordis'
++import { launchEnvironmentOf } from '@deepseek-ai/dsh-launch-environment'
++import z from '@deepseek-ai/schemastery'
++import {
++  BRAVE_DEFAULT_BASE_URL,
++  BraveSearchProvider,
++} from './provider.ts'
++
++export {
++  BRAVE_DEFAULT_BASE_URL,
++  BRAVE_PROVIDER_ID,
++  BraveSearchProvider,
++} from './provider.ts'
++
++export const name = 'web-search-brave'
++export const inject = ['web']
++
++export interface Config {
++  apiKey: Volatile<string | undefined>
++  baseURL: Volatile<string | undefined>
++  numResults: Volatile<number | undefined>
++}
++
++export const Config = z.object({
++  apiKey: z.string().volatile(),
++  baseURL: z.string().volatile(),
++  numResults: z.number().step(1).min(1).max(20).volatile(),
++})
++
++export function apply(ctx: Context, config: Config): void {
++  const resolveOptions = () => {
++    const envKey = launchEnvironmentOf(ctx).get('BRAVE_API_KEY')?.value || process.env.BRAVE_API_KEY || ''
++    const numResults = config.numResults.get()
++    return {
++      apiKey: config.apiKey.get() || envKey,
++      baseURL: config.baseURL.get() || BRAVE_DEFAULT_BASE_URL,
++      ...numResults !== undefined ? { numResults } : {},
++    }
++  }
++  ctx.web.registerSearchProvider(new BraveSearchProvider(resolveOptions))
++}
+diff --git a/packages/web/web-search-brave/src/provider.ts b/packages/web/web-search-brave/src/provider.ts
+new file mode 100644
+index 0000000000..02bed5a738
+--- /dev/null
++++ b/packages/web/web-search-brave/src/provider.ts
+@@ -0,0 +1,106 @@
++/**
++ * BraveSearchProvider: a WebSearchProvider backed by the Brave Search API.
++ * @module @deepseek-ai/dsh-web-search-brave/provider
++ */
++
++import { WebError } from '@deepseek-ai/dsh-web'
++import type {
++  WebSearchProvider,
++  WebSearchRequest,
++  WebSearchResult,
++  WebSearchSource,
++} from '@deepseek-ai/dsh-web'
++
++export const BRAVE_PROVIDER_ID = 'brave'
++export const BRAVE_DEFAULT_BASE_URL = 'https://api.search.brave.com/res/v1'
++const USER_AGENT = 'deepseek-harness/0.0.1'
++
++export interface BraveSearchProviderOptions {
++  apiKey: string
++  baseURL?: string
++  numResults?: number
++}
++
++interface BraveWebResultItem {
++  url?: string
++  title?: string
++  description?: string
++  page_age?: string
++}
++
++interface BraveSearchResponse {
++  web?: {
++    results?: BraveWebResultItem[]
++  }
++  message?: string
++}
++
++/** Map a single Brave Search web result into a normalized {@link WebSearchSource}. */
++export function mapBraveResult(item: BraveWebResultItem): WebSearchSource | undefined {
++  if (!item.url) return undefined
++  return {
++    url: item.url,
++    ...item.title != null && item.title.length > 0 ? { title: item.title } : {},
++    snippet: item.description?.trim() || '',
++    ...item.page_age != null && item.page_age.length > 0 ? { publishedAt: item.page_age } : {},
++  }
++}
++
++/** Search provider backed by Brave Search REST API (`/web/search`). */
++export class BraveSearchProvider implements WebSearchProvider {
++  readonly id = BRAVE_PROVIDER_ID
++  private readonly getOptions: () => BraveSearchProviderOptions
++
++  constructor(options: BraveSearchProviderOptions | (() => BraveSearchProviderOptions)) {
++    this.getOptions = typeof options === 'function' ? options : () => options
++  }
++
++  available(): boolean {
++    const key = this.getOptions().apiKey
++    return typeof key === 'string' && key.trim().length > 0
++  }
++
++  async search(request: WebSearchRequest, signal?: AbortSignal): Promise<WebSearchResult> {
++    const options = this.getOptions()
++    const count = Math.min(20, Math.max(1, request.maxResults ?? options.numResults ?? 5))
++    const base = (options.baseURL || BRAVE_DEFAULT_BASE_URL).replace(/\/+$/, '')
++    const url = new URL(`${base}/web/search`)
++    url.searchParams.set('q', request.query)
++    url.searchParams.set('count', String(count))
++
++    let response: Response
++    try {
++      response = await fetch(url.toString(), {
++        method: 'GET',
++        headers: {
++          'Accept': 'application/json',
++          'X-Subscription-Token': options.apiKey,
++          'User-Agent': USER_AGENT,
++        },
++        ...signal === undefined ? {} : { signal },
++      })
++    } catch (error: unknown) {
++      if (signal?.aborted) throw new WebError('search aborted', 'WEB_ABORTED')
++      throw new WebError(`Brave search network request failed: ${String(error)}`, 'WEB_PROVIDER_ERROR', { cause: error })
++    }
++
++    if (!response.ok) {
++      let message = `Brave search failed with HTTP status ${response.status}`
++      try {
++        const body = (await response.json()) as BraveSearchResponse
++        if (body.message) message = `Brave: ${body.message}`
++      } catch {}
++      throw new WebError(message, 'WEB_PROVIDER_ERROR')
++    }
++
++    try {
++      const payload = (await response.json()) as BraveSearchResponse
++      const sources = (payload.web?.results ?? [])
++        .map(mapBraveResult)
++        .filter((source): source is WebSearchSource => source !== undefined)
++      return { sources, truncated: false }
++    } catch (error: unknown) {
++      throw new WebError(`Brave returned invalid response: ${String(error)}`, 'WEB_PROVIDER_ERROR', { cause: error })
++    }
++  }
++}
+diff --git a/packages/web/web-search-brave/tests/provider.spec.ts b/packages/web/web-search-brave/tests/provider.spec.ts
+new file mode 100644
+index 0000000000..93d59fbb4a
+--- /dev/null
++++ b/packages/web/web-search-brave/tests/provider.spec.ts
+@@ -0,0 +1,16 @@
++import { describe, expect, it } from 'vitest'
++import { BraveSearchProvider, mapBraveResult } from '../src/provider.ts'
++
++describe('BraveSearchProvider', () => {
++  it('reports availability based on non-empty apiKey', () => {
++    expect(new BraveSearchProvider({ apiKey: '' }).available()).toBe(false)
++    expect(new BraveSearchProvider({ apiKey: '  ' }).available()).toBe(false)
++    expect(new BraveSearchProvider({ apiKey: 'BSA-test' }).available()).toBe(true)
++  })
++
++  it('maps Brave web results into WebSearchSource', () => {
++    expect(mapBraveResult({ url: 'https://example.com', title: 'Example', description: ' hello ', page_age: '2026-01-01' }))
++      .toEqual({ url: 'https://example.com', title: 'Example', snippet: 'hello', publishedAt: '2026-01-01' })
++    expect(mapBraveResult({})).toBeUndefined()
++  })
++})
+diff --git a/packages/web/web-search-brave/tsconfig.json b/packages/web/web-search-brave/tsconfig.json
+new file mode 100644
+index 0000000000..d78f36cd6d
+--- /dev/null
++++ b/packages/web/web-search-brave/tsconfig.json
+@@ -0,0 +1,24 @@
++{
++  "extends": "../../../tsconfig.base.json",
++  "compilerOptions": {
++    "rootDir": "src",
++    "outDir": "lib/types"
++  },
++  "include": [
++    "src"
++  ],
++  "references": [
++    {
++      "path": "../../../vendor/cordis"
++    },
++    {
++      "path": "../../../vendor/schemastery"
++    },
++    {
++      "path": "../../util/launch-environment"
++    },
++    {
++      "path": "../web"
++    }
++  ]
++}
 diff --git a/packages/web/web-search-tavily/package.json b/packages/web/web-search-tavily/package.json
 new file mode 100644
 index 0000000000..591e7df429
@@ -3468,16 +4019,16 @@ index 0000000000..591e7df429
 \ No newline at end of file
 diff --git a/packages/web/web-search-tavily/src/index.ts b/packages/web/web-search-tavily/src/index.ts
 new file mode 100644
-index 0000000000..2f75493474
+index 0000000000..ad32c758f2
 --- /dev/null
 +++ b/packages/web/web-search-tavily/src/index.ts
-@@ -0,0 +1,46 @@
+@@ -0,0 +1,49 @@
 +/**
 + * Tavily-backed WebSearchProvider plugin.
 + * @module @deepseek-ai/dsh-web-search-tavily
 + */
 +
-+import type { Context } from "@deepseek-ai/cordis"
++import type { Context, Volatile } from "@deepseek-ai/cordis"
 +import { launchEnvironmentOf } from "@deepseek-ai/dsh-launch-environment"
 +import z from "@deepseek-ai/schemastery"
 +import {
@@ -3495,35 +4046,38 @@ index 0000000000..2f75493474
 +export const inject = ["web"]
 +
 +export interface Config {
-+  apiKey?: string
-+  baseURL?: string
-+  searchDepth?: "basic" | "advanced"
-+  numResults?: number
++  apiKey: Volatile<string | undefined>
++  baseURL: Volatile<string | undefined>
++  searchDepth: Volatile<"basic" | "advanced" | undefined>
++  numResults: Volatile<number | undefined>
 +}
 +
-+export const Config: z<Config> = z.object({
-+  apiKey: z.string(),
-+  baseURL: z.string(),
-+  searchDepth: z.union(["basic", "advanced"] as const),
-+  numResults: z.number().step(1).min(1),
++export const Config = z.object({
++  apiKey: z.string().volatile(),
++  baseURL: z.string().volatile(),
++  searchDepth: z.union(["basic", "advanced"] as const).volatile(),
++  numResults: z.number().step(1).min(1).volatile(),
 +})
 +
 +export function apply(ctx: Context, config: Config): void {
-+  const envKey = launchEnvironmentOf(ctx).get("TAVILY_API_KEY")?.value || process.env.TAVILY_API_KEY || ""
-+  const apiKey = config.apiKey || envKey
-+  ctx.web.registerSearchProvider(new TavilySearchProvider({
-+    apiKey,
-+    baseURL: config.baseURL ?? TAVILY_DEFAULT_BASE_URL,
-+    searchDepth: config.searchDepth ?? "basic",
-+    ...config.numResults !== undefined ? { numResults: config.numResults } : {},
-+  }))
++  const resolveOptions = () => {
++    const envKey = launchEnvironmentOf(ctx).get("TAVILY_API_KEY")?.value || process.env.TAVILY_API_KEY || ""
++    const numResults = config.numResults.get()
++    return {
++      apiKey: config.apiKey.get() || envKey,
++      baseURL: config.baseURL.get() || TAVILY_DEFAULT_BASE_URL,
++      searchDepth: config.searchDepth.get() ?? "basic",
++      ...numResults !== undefined ? { numResults } : {},
++    }
++  }
++  ctx.web.registerSearchProvider(new TavilySearchProvider(resolveOptions))
 +}
 diff --git a/packages/web/web-search-tavily/src/provider.ts b/packages/web/web-search-tavily/src/provider.ts
 new file mode 100644
-index 0000000000..7647375c40
+index 0000000000..f8143883e0
 --- /dev/null
 +++ b/packages/web/web-search-tavily/src/provider.ts
-@@ -0,0 +1,99 @@
+@@ -0,0 +1,104 @@
 +/**
 + * TavilySearchProvider: a WebSearchProvider backed by the Tavily search API.
 + * @module @deepseek-ai/dsh-web-search-tavily/provider
@@ -3572,16 +4126,21 @@ index 0000000000..7647375c40
 +
 +export class TavilySearchProvider implements WebSearchProvider {
 +  readonly id = TAVILY_PROVIDER_ID
++  private readonly getOptions: () => TavilySearchProviderOptions
 +
-+  constructor(private readonly options: TavilySearchProviderOptions) {}
++  constructor(options: TavilySearchProviderOptions | (() => TavilySearchProviderOptions)) {
++    this.getOptions = typeof options === "function" ? options : () => options
++  }
 +
 +  available(): boolean {
-+    return typeof this.options.apiKey === "string" && this.options.apiKey.trim().length > 0
++    const key = this.getOptions().apiKey
++    return typeof key === "string" && key.trim().length > 0
 +  }
 +
 +  async search(request: WebSearchRequest, signal?: AbortSignal): Promise<WebSearchResult> {
-+    const numResults = request.maxResults ?? this.options.numResults ?? 5
-+    const endpoint = (this.options.baseURL || TAVILY_DEFAULT_BASE_URL).replace(/\/+$/, "") + "/search"
++    const options = this.getOptions()
++    const numResults = request.maxResults ?? options.numResults ?? 5
++    const endpoint = (options.baseURL || TAVILY_DEFAULT_BASE_URL).replace(/\/+$/, "") + "/search"
 +
 +    let response: Response
 +    try {
@@ -3592,10 +4151,10 @@ index 0000000000..7647375c40
 +          "User-Agent": USER_AGENT,
 +        },
 +        body: JSON.stringify({
-+          api_key: this.options.apiKey,
++          api_key: options.apiKey,
 +          query: request.query,
 +          max_results: numResults,
-+          search_depth: this.options.searchDepth ?? "basic",
++          search_depth: options.searchDepth ?? "basic",
 +          include_answer: true,
 +        }),
 +        ...signal === undefined ? {} : { signal },
@@ -3693,3 +4252,17 @@ index 0000000000..35a9cde789
 +    }
 +  ]
 +}
+diff --git a/packages/web/web/package.json b/packages/web/web/package.json
+index 824b06998f..6f6fc91d5a 100644
+--- a/packages/web/web/package.json
++++ b/packages/web/web/package.json
+@@ -56,7 +56,8 @@
+   "dependencies": {
+     "@deepseek-ai/dsh-package-manifest": "workspace:*",
+     "@deepseek-ai/schemastery": "workspace:~",
+-    "@deepseek-ai/dsh-typert-protocol": "workspace:*"
++    "@deepseek-ai/dsh-typert-protocol": "workspace:*",
++    "zod": "4.6.6"
+   },
+   "devDependencies": {
+     "@deepseek-ai/cordis": "workspace:~",

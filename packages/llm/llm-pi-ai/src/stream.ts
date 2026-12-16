@@ -79,7 +79,10 @@ function classifyPiAiError(message: string, status?: number, rawStopReason?: str
   // JSON body alone, so a reported status replaces the scan of quoted bodies.
   const statusSource = status === undefined ? LEADING_HTTP_STATUS.exec(message)?.[0] ?? message : String(status)
   if (/\b(?:401|403)\b/.test(statusSource)) return 'AUTH'
-  if (isQuotaExceededError(message)) return QUOTA_EXCEEDED_CODE
+  // 402 Payment Required is the billing status OpenAI-compatible gateways
+  // answer with when an account's credit, balance, or budget is spent, whatever
+  // wording their body carries.
+  if (/\b402\b/.test(message) || isQuotaExceededError(message)) return QUOTA_EXCEEDED_CODE
   if (/\b429\b/.test(statusSource) || /rate.?limit/i.test(message)) return 'RATE_LIMIT'
   // A rejected request body (gateway or provider size cap): resending the
   // same request cannot succeed, so it is invalid, not transient.
