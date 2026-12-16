@@ -19,32 +19,14 @@ export type WebSearchSettingsLocaleKey =
 
 /** English copy. */
 export const en: Record<WebSearchSettingsLocaleKey, string> = {
+  providerTavily: 'Tavily Search',
+  providerBrave: 'Brave Search',
+  pluginApiKeyHint: 'API key for this provider (or set {env} in the environment).',
   title: 'Web search and fetch',
   description: 'Choose the providers web search and web fetch use.',
   searchSection: 'Web search provider',
   fetchSection: 'Web fetch provider',
   providerDeepSeek: 'DeepSeek Search API',
-  providerTavily: 'Tavily Search',
-  providerBrave: 'Brave Search',
-  pluginApiKeyHint: 'Chave de API deste provedor (ou defina {env}).',
-  providerTavily: 'Tavily Search',
-  providerBrave: 'Brave Search',
-  pluginApiKeyHint: 'API-ключ этого поставщика (или задайте {env}).',
-  providerTavily: 'Tavily Search',
-  providerBrave: 'Brave Search',
-  pluginApiKeyHint: 'API-Schlüssel für diesen Anbieter (oder {env} in der Umgebung setzen).',
-  providerTavily: 'Tavily Search',
-  providerBrave: 'Brave Search',
-  pluginApiKeyHint: 'Clé API de ce fournisseur (ou définissez {env}).',
-  providerTavily: 'Tavily Search',
-  providerBrave: 'Brave Search',
-  pluginApiKeyHint: 'Clave de API de este proveedor (o configure {env}).',
-  providerTavily: 'Tavily 搜索',
-  providerBrave: 'Brave 搜索',
-  pluginApiKeyHint: '该提供方的 API 密钥（或在环境变量中设置 {env}）。',
-  providerTavily: 'Tavily Search',
-  providerBrave: 'Brave Search',
-  pluginApiKeyHint: 'API key for this provider (or set {env} in the environment).',
   providerLegacy: 'DeepSeek server-side search',
   legacyKeyHint: 'Uses the signed-in account on account-model requests; otherwise uses this API key ({ref}), shared with Models by default.',
   maxUses: 'Maximum searches per request',
@@ -88,6 +70,9 @@ export const en: Record<WebSearchSettingsLocaleKey, string> = {
 
 /** Simplified Chinese copy. */
 export const zh: Record<WebSearchSettingsLocaleKey, string> = {
+  providerTavily: 'Tavily 搜索',
+  providerBrave: 'Brave 搜索',
+  pluginApiKeyHint: '该提供方的 API 密钥（或在环境变量中设置 {env}）。',
   title: '网页搜索与获取',
   description: '选择网页搜索与网页获取使用的提供方。',
   searchSection: '网页搜索提供方',
@@ -145,14 +130,14 @@ export function formLabels(t: (key: WebSearchSettingsLocaleKey) => string): Sett
 
 /** Japanese copy, checked against the English keys. */
 export const ja = {
+  'providerTavily': 'Tavily Search',
+  'providerBrave': 'Brave Search',
+  'pluginApiKeyHint': 'このプロバイダーの API キー（または環境変数 {env}）。',
   'title': 'Web 検索と取得',
   'description': 'Web 検索と Web 取得に使用するプロバイダーを選択します。',
   'searchSection': 'Web 検索プロバイダー',
   'fetchSection': 'Web 取得プロバイダー',
   'providerDeepSeek': 'DeepSeek Search API',
-  'providerTavily': 'Tavily Search',
-  'providerBrave': 'Brave Search',
-  'pluginApiKeyHint': 'このプロバイダーの API キー（または環境変数 {env}）。',
   'providerLegacy': 'DeepSeek サーバー側検索',
   'legacyKeyHint': 'アカウントモデルのリクエストではログイン中のアカウントを使い、それ以外ではこの API キー（{ref}、既定ではモデル設定と共有）を使います。',
   'maxUses': 'リクエストごとの最大検索回数',
@@ -196,6 +181,9 @@ export const ja = {
 
 /** Spanish dictionary, checked against the English keys. */
 export const es = {
+  providerTavily: 'Tavily Search',
+  providerBrave: 'Brave Search',
+  pluginApiKeyHint: 'Clave de API de este proveedor (o configure {env}).',
   title: 'Búsqueda y obtención web',
   description: 'Elija los proveedores que usan la búsqueda web y la obtención web.',
   searchSection: 'Proveedor de búsqueda web',
@@ -244,6 +232,9 @@ export const es = {
 
 /** French dictionary, checked against the English keys. */
 export const fr = {
+  providerTavily: 'Tavily Search',
+  providerBrave: 'Brave Search',
+  pluginApiKeyHint: 'Clé API de ce fournisseur (ou définissez {env}).',
   title: 'Recherche et récupération web',
   description: 'Choisissez les fournisseurs utilisés par la recherche web et la récupération web.',
   searchSection: 'Fournisseur de recherche web',
@@ -292,6 +283,9 @@ export const fr = {
 
 /** German dictionary, checked against the English keys. */
 export const de = {
+  providerTavily: 'Tavily Search',
+  providerBrave: 'Brave Search',
+  pluginApiKeyHint: 'API-Schlüssel für diesen Anbieter (oder {env} in der Umgebung setzen).',
   title: 'Websuche und Webabruf',
   description: 'Wählen Sie die Anbieter für Websuche und Webabruf.',
   searchSection: 'Anbieter für Websuche',
@@ -340,6 +334,9 @@ export const de = {
 
 /** Russian dictionary, checked against the English keys. */
 export const ru = {
+  providerTavily: 'Tavily Search',
+  providerBrave: 'Brave Search',
+  pluginApiKeyHint: 'API-ключ этого поставщика (или задайте {env}).',
   title: 'Веб-поиск и загрузка',
   description: 'Выберите поставщиков для веб-поиска и загрузки веб-страниц.',
   searchSection: 'Поставщик веб-поиска',
@@ -388,6 +385,9 @@ export const ru = {
 
 /** Portuguese dictionary, checked against the English keys. */
 export const pt = {
+  providerTavily: 'Tavily Search',
+  providerBrave: 'Brave Search',
+  pluginApiKeyHint: 'Chave de API deste provedor (ou defina {env}).',
   title: 'Pesquisa e obtenção na web',
   description: 'Escolha os provedores usados pela pesquisa na web e pela obtenção na web.',
   searchSection: 'Provedor de pesquisa na web',
