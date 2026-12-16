@@ -824,7 +824,8 @@ class FaceAnalyzer {
       if (moduleSymbol === undefined) continue
       for (const exported of this.checker.getExportsOfModule(moduleSymbol)) {
         const symbol = this.resolveSymbol(exported)
-        const declaration = preferredDeclaration(symbol) as ts.Declaration
+        const declaration = preferredDeclaration(symbol)
+        if (declaration === undefined) continue
         const aliases = exported === symbol || exported.name === symbol.name
           ? [exported.name]
           : [exported.name, symbol.name]
