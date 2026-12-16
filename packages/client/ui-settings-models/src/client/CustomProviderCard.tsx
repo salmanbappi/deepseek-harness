@@ -119,6 +119,7 @@ export function CustomProviderCard(props: CustomProviderCardProps): ReactNode {
   const [route, setRoute] = useState('')
   const [displayName, setDisplayName] = useState('')
   const [baseURL, setBaseURL] = useState('')
+  const [userAgent, setUserAgent] = useState('')
   const [protocol, setProtocol] = useState(protocols[0] ?? '')
   const [keyDraft, setKeyDraft] = useState('')
   const [models, setModels] = useState<readonly ModelDraft[]>([])
@@ -143,6 +144,8 @@ export function CustomProviderCard(props: CustomProviderCardProps): ReactNode {
   const routeTaken = taken.includes(route)
   const normalizedBaseURL = baseURL.trim()
   const baseUrlInvalid = baseURL.length > 0 && !isHttpUrl(normalizedBaseURL)
+  const normalizedUserAgent = userAgent.trim()
+  const userAgentInvalid = /[\r\n]/.test(userAgent)
   // Rows are checked by the same per-row validator the editor cards use, so a
   // bad row is named by its position here too. Capacities have route-level
   // fallbacks; what a route cannot default is at least one model. Every row of
@@ -164,7 +167,7 @@ export function CustomProviderCard(props: CustomProviderCardProps): ReactNode {
     ...models.length === 0 ? ['models' as const] : [],
     ...keyMissing ? ['key' as const] : [],
   ])
-  const ready = unmet.size === 0 && !routeInvalid && !routeTaken && !baseUrlInvalid
+  const ready = unmet.size === 0 && !routeInvalid && !routeTaken && !baseUrlInvalid && !userAgentInvalid
     && modelFailure === undefined && keyFailure === undefined
   /** Whether the last refused create found this requirement unmet and it still is. */
   const reported = (requirement: Requirement): boolean => refused.unmet.has(requirement) && unmet.has(requirement)
@@ -183,6 +186,7 @@ export function CustomProviderCard(props: CustomProviderCardProps): ReactNode {
         ...storesKey ? { apiKeyEnv: keyRef } : {},
         api: protocol,
         baseURL: normalizedBaseURL,
+        ...normalizedUserAgent.length === 0 ? {} : { headers: { 'User-Agent': normalizedUserAgent } },
         models: models.map(model => ({ ...model })),
       }
       // `taken` is a snapshot too, so the id check alone cannot see a route
@@ -305,6 +309,20 @@ export function CustomProviderCard(props: CustomProviderCardProps): ReactNode {
         </div>
       </div>
       <div className={styles['field']}>
+        <span className={styles['fieldLabel']}>{t('userAgent')}</span>
+        <input
+          className={styles['input']}
+          type="text"
+          value={userAgent}
+          placeholder={t('userAgentPlaceholder')}
+          aria-label={t('userAgent')}
+          aria-invalid={userAgentInvalid}
+          disabled={profileDisabled}
+          onChange={(event) => { setUserAgent(event.target.value) }}
+        />
+        {userAgentInvalid ? <p className={styles['error']}>{t('userAgentInvalid')}</p> : null}
+      </div>
+      <div className={styles['field']}>
         <span className={styles['fieldLabel']}>{t('keyInput')}</span>
         <ApiKeyInput
           t={t}
@@ -338,10 +356,13 @@ export function CustomProviderCard(props: CustomProviderCardProps): ReactNode {
           baseURL: normalizedBaseURL,
           api: protocol,
           ...keyValue.length === 0 ? {} : { apiKey: keyValue },
+          ...normalizedUserAgent.length === 0 ? {} : { headers: { 'User-Agent': normalizedUserAgent } },
         }}
         probeBlocked={baseUrlInvalid
           ? 'customBaseUrlInvalid'
-          : keyFailure === 'keyBlank' ? 'keyBlankNew' : keyFailure}
+          : userAgentInvalid
+            ? 'userAgentInvalid'
+            : keyFailure === 'keyBlank' ? 'keyBlankNew' : keyFailure}
         operations={operations}
         t={t}
         disabled={profileDisabled}

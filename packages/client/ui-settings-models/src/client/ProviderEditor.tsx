@@ -270,6 +270,40 @@ export function ProviderEditor(props: ProviderEditorProps): ReactNode {
       ? schema.deletePath(current, [key])
       : schema.setPath(current, [key], value))
   }
+  const userAgentHeader = (source: unknown): { readonly key: string; readonly value: string } | undefined => {
+    if (typeof source !== 'object' || source === null || Array.isArray(source)) return undefined
+    const headers = (source as Record<string, unknown>)['headers']
+    if (typeof headers !== 'object' || headers === null || Array.isArray(headers)) return undefined
+    for (const [key, value] of Object.entries(headers as Record<string, unknown>)) {
+      if (key.toLowerCase() === 'user-agent' && typeof value === 'string' && value.trim().length > 0) {
+        return { key, value }
+      }
+    }
+    return undefined
+  }
+  const draftUserAgent = userAgentHeader(draft)
+  const fallbackUserAgent = userAgentHeader(fallback)
+  const userAgentInvalid = draftUserAgent !== undefined && /[\r\n]/.test(draftUserAgent.value)
+  const setUserAgent = (next: string): void => {
+    setDraft((current) => {
+      const existingHeaders = current['headers']
+      const headers = typeof existingHeaders === 'object' && existingHeaders !== null && !Array.isArray(existingHeaders)
+        ? { ...(existingHeaders as Record<string, unknown>) }
+        : undefined
+      const existingKey = headers === undefined
+        ? undefined
+        : Object.keys(headers).find(key => key.toLowerCase() === 'user-agent')
+      if (next.trim().length === 0) {
+        if (headers === undefined || existingKey === undefined) return current
+        delete headers[existingKey]
+        return Object.keys(headers).length === 0
+          ? schema.deletePath(current, ['headers'])
+          : schema.setPath(current, ['headers'], headers)
+      }
+      const key = existingKey ?? 'User-Agent'
+      return schema.setPath(current, ['headers', key], next)
+    })
+  }
   const clearsDerivedRef = keyRemoval !== undefined && layout === 'pi-ai'
     && props.nativeAuth !== undefined && stringAt(draft, 'apiKeyEnv') === deriveKeyRef(props.provider)
 
@@ -322,6 +356,7 @@ export function ProviderEditor(props: ProviderEditorProps): ReactNode {
   const keyRequirementQuiet = protocolKeyMissing && !refused.keyMissing
   // An edited-but-unsaved endpoint, and a key typed but not yet stored.
   const probeBaseURL = stringAt(draft, 'baseURL') ?? stringAt(fallback, 'baseURL')
+  const probeUserAgent = draftUserAgent ?? fallbackUserAgent
   const probe = {
     settingsNs: adapterNs,
     // Naming the route lets an adapter that already describes it answer from
@@ -330,6 +365,7 @@ export function ProviderEditor(props: ProviderEditorProps): ReactNode {
     ...probeBaseURL === undefined ? {} : { baseURL: probeBaseURL },
     ...probeApi === undefined ? {} : { api: probeApi },
     ...keyValue.length === 0 ? {} : { apiKey: keyValue },
+    ...probeUserAgent === undefined ? {} : { headers: { [probeUserAgent.key]: probeUserAgent.value } },
   }
   /**
    * The write for this card, or a failure message. Every edit travels as
@@ -471,9 +507,9 @@ export function ProviderEditor(props: ProviderEditorProps): ReactNode {
 
   const submit = useCallback((): void => {
     if ((props.credentialOnly !== true && modelFailure !== undefined)
-      || retryFailure !== undefined || shownKeyFailure !== undefined) {
+      || retryFailure !== undefined || userAgentInvalid || shownKeyFailure !== undefined) {
       // The retry fields sit in a fold that may be closed; the model list unfolds its own rows.
-      if (retryFailure !== undefined) setCustomizedOpen(true)
+      if (retryFailure !== undefined || userAgentInvalid) setCustomizedOpen(true)
       setRefused({ attempt: refused.attempt + 1, keyMissing: protocolKeyMissing })
       return
     }
@@ -481,7 +517,7 @@ export function ProviderEditor(props: ProviderEditorProps): ReactNode {
     void apply()
   }, [
     apply, modelFailure, protocolKeyMissing, props.credentialOnly, props.onSubmitCredential, refused.attempt,
-    retryFailure, shownKeyFailure,
+    retryFailure, shownKeyFailure, userAgentInvalid,
   ])
 
   if (node === undefined) {
@@ -640,6 +676,20 @@ export function ProviderEditor(props: ProviderEditorProps): ReactNode {
                     }}
                   />
                   {endpointHint === undefined ? null : <span id={`${props.provider}-endpoint-hint`} className={styles['advancedHint']}>{endpointHint}</span>}
+                </div>
+                <div className={styles['field']}>
+                  <span className={styles['fieldLabel']}>{t('userAgent')}</span>
+                  <input
+                    className={styles['input']}
+                    type="text"
+                    value={draftUserAgent?.value ?? ''}
+                    placeholder={fallbackUserAgent?.value ?? t('userAgentPlaceholder')}
+                    aria-label={t('userAgent')}
+                    aria-invalid={userAgentInvalid}
+                    disabled={disabled}
+                    onChange={(event) => { setUserAgent(event.target.value) }}
+                  />
+                  {userAgentInvalid ? <p className={styles['error']}>{t('userAgentInvalid')}</p> : null}
                 </div>
                 {/* The protocol sits beside the endpoint it describes, as it does
                     on the create card. */}
