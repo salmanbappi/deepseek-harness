@@ -37,7 +37,6 @@ export {
   FsVersion,
 } from './types.ts'
 export type {
-  FsEditOp,
   FsDeleteOutcome,
   FsMoveOutcome,
   FsMoveSourceFailure,
