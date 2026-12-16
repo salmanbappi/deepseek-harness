@@ -595,36 +595,6 @@ index bfa386d31c..a8e20d19cb 100644
 +  }
 +}
 +
-diff --git a/packages/client/ui-chat/tests/chat-viewport.client.spec.ts b/packages/client/ui-chat/tests/chat-viewport.client.spec.ts
-index e3ed867df9..dbab9a3f10 100644
---- a/packages/client/ui-chat/tests/chat-viewport.client.spec.ts
-+++ b/packages/client/ui-chat/tests/chat-viewport.client.spec.ts
-@@ -719,3 +719,25 @@ it('releases a removed paging row without navigating to unrelated content', () =
-   expect(h.viewport.preserving).toBe(false)
-   expect(h.scroller.scrollTop).toBe(80)
- })
-+
-+it('notifies interact on pointerdown on an interactive element in transcript without active paging', () => {
-+  const h = nestedFixture(200, 400)
-+  const button = document.createElement('button')
-+  button.type = 'button'
-+  h.content.append(button)
-+  const interact = vi.fn()
-+  h.viewport.connect({ scroll: () => {}, scrollEnd: () => {}, resize: () => {}, interact })
-+  button.dispatchEvent(new Event('pointerdown', { bubbles: true }))
-+  expect(interact).toHaveBeenCalledTimes(1)
-+})
-+
-+it('does not notify interact on pointerdown on to-bottom button', () => {
-+  const h = nestedFixture(200, 400)
-+  const toBottom = document.createElement('button')
-+  toBottom.dataset.chatToBottom = ''
-+  h.scroller.append(toBottom)
-+  const interact = vi.fn()
-+  h.viewport.connect({ scroll: () => {}, scrollEnd: () => {}, resize: () => {}, interact })
-+  toBottom.dispatchEvent(new Event('pointerdown', { bubbles: true }))
-+  expect(interact).not.toHaveBeenCalled()
-+})
 diff --git a/packages/client/ui-conversation/src/client/chat/ChatView.module.css b/packages/client/ui-conversation/src/client/chat/ChatView.module.css
 new file mode 100644
 index 0000000000..d1212257c0
@@ -1253,62 +1223,6 @@ index 0a9edbadf8..393c606807 100644
    return typeof args.old_string === 'string'
      && args.old_string.length > 0
      && typeof args.new_string === 'string'
-diff --git a/packages/client/ui-deliverables/tests/deliverables.client.spec.tsx b/packages/client/ui-deliverables/tests/deliverables.client.spec.tsx
-index e9018dcba5..125adf9722 100644
---- a/packages/client/ui-deliverables/tests/deliverables.client.spec.tsx
-+++ b/packages/client/ui-deliverables/tests/deliverables.client.spec.tsx
-@@ -350,27 +350,32 @@ describe('produced-file Turn data', () => {
-         replace_all: false,
-       }),
-       result(5, 'edit'),
--      call(6, 'create', 'str_replace_editor', {
-+      call(6, 'batch-edit', 'edit', {
-+        file_path: 'out/batch.css', edits: [{ old_string: 'red', new_string: 'blue' }],
-+      }),
-+      result(7, 'batch-edit'),
-+      call(8, 'create', 'str_replace_editor', {
-         command: 'create', path: 'notes/new.md', file_path: 'wrong-create.txt', file_text: 'new',
-       }),
--      result(7, 'create'),
--      call(8, 'replace', 'str_replace_editor', {
-+      result(9, 'create'),
-+      call(10, 'replace', 'str_replace_editor', {
-         command: 'str_replace', path: 'notes/existing.md', old_str: 'old', new_str: 'new',
-       }),
--      result(9, 'replace'),
--      call(10, 'delete-text', 'str_replace_editor', {
-+      result(11, 'replace'),
-+      call(12, 'delete-text', 'str_replace_editor', {
-         command: 'str_replace', path: 'notes/deleted-text.md', old_str: 'remove me',
-       }),
--      result(11, 'delete-text'),
--      call(12, 'insert', 'str_replace_editor', {
-+      result(13, 'delete-text'),
-+      call(14, 'insert', 'str_replace_editor', {
-         command: 'insert', path: 'notes/inserted.md', insert_line: 1, new_str: 'line',
-       }),
--      result(13, 'insert'),
-+      result(15, 'insert'),
-     ])
- 
-     expect(producedForClosing(deliverablesOf(value))).toEqual([
-       'out/index.html',
-       'out/app.css',
-+      'out/batch.css',
-       'notes/new.md',
-       'notes/existing.md',
-       'notes/deleted-text.md',
-@@ -381,6 +386,10 @@ describe('produced-file Turn data', () => {
-   it.each([
-     { caseName: 'write omits content', name: 'write', args: { file_path: 'write.txt' } },
-     { caseName: 'write has non-string content', name: 'write', args: { file_path: 'write.txt', content: 1 } },
-+    {
-+      caseName: 'edit has invalid edits array', name: 'edit',
-+      args: { file_path: 'edit.txt', edits: [{ old_string: 'same', new_string: 'same' }] },
-+    },
-     {
-       caseName: 'edit omits old_string', name: 'edit',
-       args: { file_path: 'edit.txt', new_string: 'new' },
 diff --git a/packages/client/ui-layout/src/client/AppFrame.module.css b/packages/client/ui-layout/src/client/AppFrame.module.css
 index 31d559158a..cf2fc2b530 100644
 --- a/packages/client/ui-layout/src/client/AppFrame.module.css
@@ -1784,23 +1698,10 @@ index 132864b8e4..e2c6c14fef 100644
 +  }
 +}
 diff --git a/packages/client/ui-settings-general/src/client/SettingsRoot.tsx b/packages/client/ui-settings-general/src/client/SettingsRoot.tsx
-index cd080b1719..dd8ad04148 100644
+index cd080b1719..d5ddf2e544 100644
 --- a/packages/client/ui-settings-general/src/client/SettingsRoot.tsx
 +++ b/packages/client/ui-settings-general/src/client/SettingsRoot.tsx
-@@ -14,6 +14,7 @@
-  * mounted-but-deciding step paints nothing here.
-  */
- import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
-+import { createPortal } from 'react-dom'
- import clsx from 'clsx'
- import {
-   ConnectionIndicator, Tooltip, useModalLayer,
-@@ -71,10 +72,19 @@ function SettingsPanel({ rows, renderSlot, renderFactorySlot, activeId, onSelect
-   // Portalled beside #root like the Modal primitive: a covering surface mounted
-   // inside the root would precede the columns' chrome in document order, so a
-   // chrome row that declares window drag after it would override its subtraction.
--  return (
-+  const panel = (
+@@ -75,6 +75,15 @@ function SettingsPanel({ rows, renderSlot, renderFactorySlot, activeId, onSelect
      <div className={css.overlay} role="presentation">
        <div className={css.mask} aria-hidden="true" onClick={onClose} />
        <div ref={panel} tabIndex={-1} data-shortcut-modal="settings" className={css.panel} role="dialog" aria-modal="true" aria-labelledby={titleId}>
@@ -2003,6 +1904,186 @@ index 8e79b255ea..c25e01d417 100644
    }, ctx)
    ctx.effect(() => () => { card.dispose() }, 'ui-settings-web-search: form subscription')
    // The credentials the page reports are not part of any settings section, so
+diff --git a/packages/client/ui-settings-web-search/src/client/locales.ts b/packages/client/ui-settings-web-search/src/client/locales.ts
+index 51ed5ff1bb..4b70863c8d 100644
+--- a/packages/client/ui-settings-web-search/src/client/locales.ts
++++ b/packages/client/ui-settings-web-search/src/client/locales.ts
+@@ -1,12 +1,12 @@
+ /** Locale bundles for the web-search provider's settings page. */
+ 
+-import type { SettingsFormLabels } from '@deepseek-ai/dsh-client-ui-primitives/client'
++import type { SettingsFormLabels } from '@deepseek-ai/dsh-client-ui-primitives'
+ 
+ /** Locale keys the page renders. */
+ export type WebSearchSettingsLocaleKey =
+   | 'title' | 'description' | 'searchSection' | 'fetchSection'
+-  | 'providerDeepSeek' | 'providerLocal' | 'providerDeepSeekFetch' | 'providerMissing' | 'providerAuto' | 'searchAutoHint'
+-  | 'providerLegacy' | 'legacyKeyHint' | 'maxUses' | 'maxUsesHint' | 'invalidMaxUses'
++  | 'providerDeepSeek' | 'providerLocal' | 'providerDeepSeekFetch' | 'providerMissing' | 'providerAuto'
++  | 'providerLegacy' | 'providerTavily' | 'providerBrave' | 'pluginApiKeyHint' | 'legacyKeyHint' | 'maxUses' | 'maxUsesHint' | 'invalidMaxUses'
+   | 'providersFailed' | 'retry'
+   | 'pluginProviderHint' | 'searchGuide' | 'searchGuideUrl'
+   | 'credential' | 'apiKeySet' | 'apiKeyUnsetApi'
+@@ -24,7 +24,10 @@ export const en: Record<WebSearchSettingsLocaleKey, string> = {
+   searchSection: 'Web search provider',
+   fetchSection: 'Web fetch provider',
+   providerDeepSeek: 'DeepSeek Search API',
+-  providerLegacy: 'DeepSeek server-side search',
++  providerLegacy: 'DeepSeek (legacy)',
++  providerTavily: 'Tavily Search',
++  providerBrave: 'Brave Search',
++  pluginApiKeyHint: 'API key for this provider (or set {env} in the environment).',
+   legacyKeyHint: 'Uses the signed-in account on account-model requests; otherwise uses this API key ({ref}), shared with Models by default.',
+   maxUses: 'Maximum searches per request',
+   maxUsesHint: 'Maximum server-side searches per Messages request: a positive integer, default 5.',
+@@ -33,7 +36,6 @@ export const en: Record<WebSearchSettingsLocaleKey, string> = {
+   providerDeepSeekFetch: 'DeepSeek Fetch API',
+   providerMissing: '{id} (not loaded)',
+   providerAuto: 'Automatic',
+-  searchAutoHint: "Follows the conversation's model: DeepSeek models use DeepSeek server-side search, which has no per-search charge; other models use DeepSeek Search API.",
+   providersFailed: "Couldn't load the provider list, so this menu may be incomplete.",
+   retry: 'Retry',
+   pluginProviderHint: 'Configure this provider in its own plugin settings.',
+@@ -72,7 +74,10 @@ export const zh: Record<WebSearchSettingsLocaleKey, string> = {
+   searchSection: '网页搜索提供方',
+   fetchSection: '网页获取提供方',
+   providerDeepSeek: 'DeepSeek Search API',
+-  providerLegacy: 'DeepSeek 服务端搜索',
++  providerLegacy: 'DeepSeek（旧版）',
++  providerTavily: 'Tavily 搜索',
++  providerBrave: 'Brave 搜索',
++  pluginApiKeyHint: '该提供方的 API 密钥（或在环境变量中设置 {env}）。',
+   legacyKeyHint: '账号模型发起的请求使用已登录账号；其他请求使用此 API Key（{ref}），默认与「模型」页共用',
+   maxUses: '单次请求最多搜索次数',
+   maxUsesHint: '每次 Messages 请求允许的服务端搜索次数上限，须为正整数，默认 5',
+@@ -81,7 +86,6 @@ export const zh: Record<WebSearchSettingsLocaleKey, string> = {
+   providerDeepSeekFetch: 'DeepSeek Fetch API',
+   providerMissing: '{id}（未加载）',
+   providerAuto: '自动选择',
+-  searchAutoHint: '跟随当前会话的模型：DeepSeek 模型使用 DeepSeek 服务端搜索，搜索不按次收费；其他模型使用 DeepSeek Search API。',
+   providersFailed: '无法读取提供方列表，此菜单可能不完整',
+   retry: '重试',
+   pluginProviderHint: '请在该插件自己的设置中配置',
+@@ -129,7 +133,10 @@ export const ja = {
+   'searchSection': 'Web 検索プロバイダー',
+   'fetchSection': 'Web 取得プロバイダー',
+   'providerDeepSeek': 'DeepSeek Search API',
+-  'providerLegacy': 'DeepSeek サーバー側検索',
++  'providerLegacy': 'DeepSeek（旧版）',
++  'providerTavily': 'Tavily Search',
++  'providerBrave': 'Brave Search',
++  'pluginApiKeyHint': 'このプロバイダーの API キー（または環境変数 {env}）。',
+   'legacyKeyHint': 'アカウントモデルのリクエストではログイン中のアカウントを使い、それ以外ではこの API キー（{ref}、既定ではモデル設定と共有）を使います。',
+   'maxUses': 'リクエストごとの最大検索回数',
+   'maxUsesHint': 'Messages リクエストごとのサーバー側検索回数の上限です。正の整数で、既定値は 5 です。',
+@@ -138,7 +145,6 @@ export const ja = {
+   'providerDeepSeekFetch': 'DeepSeek Fetch API',
+   'providerMissing': '{id}（未読み込み）',
+   'providerAuto': '自動',
+-  'searchAutoHint': '会話のモデルに従います。DeepSeek モデルでは検索ごとの料金がかからない DeepSeek サーバー側検索を、他のモデルでは DeepSeek Search API を使います。',
+   'providersFailed': 'プロバイダー一覧を読み込めなかったため、このメニューは不完全な可能性があります。',
+   'retry': '再試行',
+   'pluginProviderHint': 'このプロバイダーは、そのプラグイン自身の設定で構成してください。',
+@@ -177,7 +183,10 @@ export const es = {
+   searchSection: 'Proveedor de búsqueda web',
+   fetchSection: 'Proveedor de obtención web',
+   providerDeepSeek: 'DeepSeek Search API',
+-  providerLegacy: 'Búsqueda en servidor de DeepSeek',
++  providerLegacy: 'DeepSeek (heredado)',
++  providerTavily: 'Tavily Search',
++  providerBrave: 'Brave Search',
++  pluginApiKeyHint: 'Clave de API de este proveedor (o configure {env}).',
+   legacyKeyHint: 'Las solicitudes del modelo de cuenta usan la cuenta conectada; las demás usan esta clave API ({ref}), compartida con Modelos de forma predeterminada.',
+   maxUses: 'Búsquedas máximas por solicitud',
+   maxUsesHint: 'Máximo de búsquedas del servidor por solicitud Messages: entero positivo, predeterminado 5.',
+@@ -186,7 +195,6 @@ export const es = {
+   providerDeepSeekFetch: 'DeepSeek Fetch API',
+   providerMissing: '{id} (no cargado)',
+   providerAuto: 'Automático',
+-  searchAutoHint: 'Sigue el modelo de la conversación: los modelos de DeepSeek usan la búsqueda en servidor de DeepSeek, sin cargo por búsqueda; los demás modelos usan DeepSeek Search API.',
+   providersFailed: 'No se pudo cargar la lista de proveedores, por lo que este menú puede estar incompleto.',
+   retry: 'Reintentar',
+   pluginProviderHint: 'Configure este proveedor en la configuración de su propio complemento.',
+@@ -225,7 +233,10 @@ export const fr = {
+   searchSection: 'Fournisseur de recherche web',
+   fetchSection: 'Fournisseur de récupération web',
+   providerDeepSeek: 'DeepSeek Search API',
+-  providerLegacy: 'Recherche côté serveur DeepSeek',
++  providerLegacy: 'DeepSeek (ancienne version)',
++  providerTavily: 'Tavily Search',
++  providerBrave: 'Brave Search',
++  pluginApiKeyHint: 'Clé API de ce fournisseur (ou définissez {env}).',
+   legacyKeyHint: 'Les requêtes du modèle de compte utilisent le compte connecté ; les autres utilisent cette clé API ({ref}), partagée avec Modèles par défaut.',
+   maxUses: 'Recherches maximales par requête',
+   maxUsesHint: 'Maximum de recherches côté serveur par requête Messages : entier positif, 5 par défaut.',
+@@ -234,7 +245,6 @@ export const fr = {
+   providerDeepSeekFetch: 'DeepSeek Fetch API',
+   providerMissing: '{id} (non chargé)',
+   providerAuto: 'Automatique',
+-  searchAutoHint: 'Suit le modèle de la conversation : les modèles DeepSeek utilisent la recherche côté serveur DeepSeek, sans frais par recherche ; les autres modèles utilisent DeepSeek Search API.',
+   providersFailed: 'Impossible de charger la liste des fournisseurs ; ce menu peut être incomplet.',
+   retry: 'Réessayer',
+   pluginProviderHint: 'Configurez ce fournisseur dans les paramètres de son propre plugin.',
+@@ -273,7 +283,10 @@ export const de = {
+   searchSection: 'Anbieter für Websuche',
+   fetchSection: 'Anbieter für Webabruf',
+   providerDeepSeek: 'DeepSeek Search API',
+-  providerLegacy: 'DeepSeek-Serversuche',
++  providerLegacy: 'DeepSeek (Legacy)',
++  providerTavily: 'Tavily Search',
++  providerBrave: 'Brave Search',
++  pluginApiKeyHint: 'API-Schlüssel für diesen Anbieter (oder {env} in der Umgebung setzen).',
+   legacyKeyHint: 'Kontomodellanfragen verwenden das angemeldete Konto; andere verwenden diesen API-Schlüssel ({ref}), standardmäßig mit Modelle geteilt.',
+   maxUses: 'Maximale Suchen pro Anfrage',
+   maxUsesHint: 'Maximale serverseitige Suchen pro Messages-Anfrage: positive Ganzzahl, Standard 5.',
+@@ -282,7 +295,6 @@ export const de = {
+   providerDeepSeekFetch: 'DeepSeek Fetch API',
+   providerMissing: '{id} (nicht geladen)',
+   providerAuto: 'Automatisch',
+-  searchAutoHint: 'Folgt dem Modell der Unterhaltung: DeepSeek-Modelle verwenden die DeepSeek-Serversuche ohne Kosten pro Suche; andere Modelle verwenden DeepSeek Search API.',
+   providersFailed: 'Die Anbieterliste konnte nicht geladen werden, daher ist dieses Menü möglicherweise unvollständig.',
+   retry: 'Erneut versuchen',
+   pluginProviderHint: 'Konfigurieren Sie diesen Anbieter in den Einstellungen seines eigenen Plugins.',
+@@ -321,7 +333,10 @@ export const ru = {
+   searchSection: 'Поставщик веб-поиска',
+   fetchSection: 'Поставщик загрузки веб-страниц',
+   providerDeepSeek: 'DeepSeek Search API',
+-  providerLegacy: 'Серверный поиск DeepSeek',
++  providerLegacy: 'DeepSeek (прежняя версия)',
++  providerTavily: 'Tavily Search',
++  providerBrave: 'Brave Search',
++  pluginApiKeyHint: 'API-ключ этого поставщика (или задайте {env}).',
+   legacyKeyHint: 'Запросы модели аккаунта используют активный аккаунт; остальные — этот ключ API ({ref}), по умолчанию общий с настройками моделей.',
+   maxUses: 'Максимум поисков на запрос',
+   maxUsesHint: 'Максимум серверных поисков на запрос Messages: положительное целое, по умолчанию 5.',
+@@ -330,7 +345,6 @@ export const ru = {
+   providerDeepSeekFetch: 'DeepSeek Fetch API',
+   providerMissing: '{id} (не загружен)',
+   providerAuto: 'Автоматически',
+-  searchAutoHint: 'Следует модели разговора: модели DeepSeek используют серверный поиск DeepSeek без платы за каждый поиск; остальные модели используют DeepSeek Search API.',
+   providersFailed: 'Не удалось загрузить список поставщиков, поэтому это меню может быть неполным.',
+   retry: 'Повторить',
+   pluginProviderHint: 'Настройте этого поставщика в настройках его собственного плагина.',
+@@ -369,7 +383,10 @@ export const pt = {
+   searchSection: 'Provedor de pesquisa na web',
+   fetchSection: 'Provedor de obtenção na web',
+   providerDeepSeek: 'DeepSeek Search API',
+-  providerLegacy: 'Pesquisa no servidor da DeepSeek',
++  providerLegacy: 'DeepSeek (legado)',
++  providerTavily: 'Tavily Search',
++  providerBrave: 'Brave Search',
++  pluginApiKeyHint: 'Chave de API deste provedor (ou defina {env}).',
+   legacyKeyHint: 'Pedidos do modelo de conta usam a conta conectada; os demais usam esta chave API ({ref}), compartilhada com Modelos por padrão.',
+   maxUses: 'Máximo de pesquisas por pedido',
+   maxUsesHint: 'Máximo de pesquisas no servidor por pedido Messages: inteiro positivo, padrão 5.',
+@@ -378,7 +395,6 @@ export const pt = {
+   providerDeepSeekFetch: 'DeepSeek Fetch API',
+   providerMissing: '{id} (não carregado)',
+   providerAuto: 'Automático',
+-  searchAutoHint: 'Segue o modelo da conversa: os modelos da DeepSeek usam a pesquisa no servidor da DeepSeek, sem cobrança por pesquisa; os outros modelos usam DeepSeek Search API.',
+   providersFailed: 'Não foi possível carregar a lista de provedores, por isso este menu pode estar incompleto.',
+   retry: 'Tentar novamente',
+   pluginProviderHint: 'Configure este provedor nas configurações do próprio plugin.',
 diff --git a/packages/client/ui-settings-web-search/src/client/web-search-card-controller.ts b/packages/client/ui-settings-web-search/src/client/web-search-card-controller.ts
 index fc0ff636f3..10b21a1cf1 100644
 --- a/packages/client/ui-settings-web-search/src/client/web-search-card-controller.ts
@@ -2233,61 +2314,6 @@ index a39a8cbb49..8b9d40e963 100644
  }
  
  .ioSection::-webkit-scrollbar-thumb {
-diff --git a/packages/client/ui-tool/tests/diff-card.client.spec.tsx b/packages/client/ui-tool/tests/diff-card.client.spec.tsx
-index 0458bf33bc..89248e84b7 100644
---- a/packages/client/ui-tool/tests/diff-card.client.spec.tsx
-+++ b/packages/client/ui-tool/tests/diff-card.client.spec.tsx
-@@ -79,6 +79,50 @@ describe('diffCardModel', () => {
-     })
-   })
- 
-+  it('derives a running card from batch edits array', () => {
-+    const batchArgs = JSON.stringify({
-+      file_path: 'notes/demo.txt',
-+      edits: [
-+        { old_string: 'first', new_string: 'FIRST' },
-+        { old_string: 'second', new_string: 'SECOND' },
-+      ],
-+    })
-+    expect(diffCardModel(running({ argsRaw: batchArgs }))).toEqual({
-+      card: {
-+        diffs: [
-+          { path: 'notes/demo.txt', oldText: 'first', newText: 'FIRST' },
-+          { path: 'notes/demo.txt', oldText: 'second', newText: 'SECOND' },
-+        ],
-+      },
-+    })
-+  })
-+
-+  it('derives a settled card from batch edit result metadata', () => {
-+    const batchArgs = JSON.stringify({
-+      file_path: 'notes/demo.txt',
-+      edits: [
-+        { old_string: 'first', new_string: 'FIRST' },
-+        { old_string: 'second', new_string: 'SECOND' },
-+      ],
-+    })
-+    expect(diffCardModel(settled({
-+      call: { name: 'edit', argsRaw: batchArgs },
-+      meta: {
-+        diffs: [
-+          { path: 'notes/demo.txt', oldText: 'first', newText: 'FIRST' },
-+          { path: 'notes/demo.txt', oldText: 'second', newText: 'SECOND' },
-+        ],
-+      },
-+    }))).toEqual({
-+      card: {
-+        diffs: [
-+          { path: 'notes/demo.txt', oldText: 'first', newText: 'FIRST' },
-+          { path: 'notes/demo.txt', oldText: 'second', newText: 'SECOND' },
-+        ],
-+      },
-+    })
-+  })
-+
-   it.each([
-     {
-       command: 'create',
 diff --git a/packages/client/ui-trajectory/src/client/TrajectoryTable.module.css b/packages/client/ui-trajectory/src/client/TrajectoryTable.module.css
 index d298e13f0f..342caef362 100644
 --- a/packages/client/ui-trajectory/src/client/TrajectoryTable.module.css
@@ -2645,166 +2671,6 @@ index 67da743073..5a69e3a7ad 100644
    if (!supported.includes(`${process.platform}-${process.arch}`)) throw new Error(`Local speech is unavailable for ${process.platform}-${process.arch}`)
    const lock = JSON.parse(readFileSync(new URL('../runtime/assets.json', import.meta.url), 'utf8')) as RuntimeLock
    const modelRoot = config.modelDirectory ?? join(config.dataRoot, 'models', 'sensevoice-onnx')
-diff --git a/packages/fs/fs-local/tests/filesystem.spec.ts b/packages/fs/fs-local/tests/filesystem.spec.ts
-index f30ac401f2..2864e8b81d 100644
---- a/packages/fs/fs-local/tests/filesystem.spec.ts
-+++ b/packages/fs/fs-local/tests/filesystem.spec.ts
-@@ -883,6 +883,32 @@ describe('editText', () => {
-     expect(await readFile(join(dir, 'a.txt'), 'utf8')).toBe('b b b')
-   })
- 
-+  it('applies batch edits atomically in sequence', async () => {
-+    await writeFile(join(dir, 'a.txt'), 'hello world foo bar')
-+    const target = await fs.resolve('a.txt')
-+    const outcome = await fs.editText(target, {
-+      edits: [
-+        { oldString: 'world', newString: 'earth' },
-+        { oldString: 'foo', newString: 'baz' },
-+      ],
-+    }, { version: await versionOf(target) })
-+    expect(outcome.after).toBe('hello earth baz bar')
-+    expect(await readFile(join(dir, 'a.txt'), 'utf8')).toBe('hello earth baz bar')
-+  })
-+
-+  it('batch edit fails atomically without modifying file if one edit is invalid', async () => {
-+    await writeFile(join(dir, 'a.txt'), 'hello world')
-+    const target = await fs.resolve('a.txt')
-+    await expect(fs.editText(target, {
-+      edits: [
-+        { oldString: 'world', newString: 'earth' },
-+        { oldString: 'missing', newString: 'val' },
-+      ],
-+    }, { version: await versionOf(target) }))
-+      .rejects.toMatchObject({ code: 'FS_EDIT_NOT_FOUND' })
-+    expect(await readFile(join(dir, 'a.txt'), 'utf8')).toBe('hello world')
-+  })
-+
-   it('rejects invalid UTF-8 without rewriting the file', async () => {
-     const path = join(dir, 'bad.txt')
-     const bytes = Buffer.from([0x68, 0xff, 0x69])
-diff --git a/packages/fs/fs-local/tests/fsio.spec.ts b/packages/fs/fs-local/tests/fsio.spec.ts
-index 0b1e1de3ee..cb8f78f704 100644
---- a/packages/fs/fs-local/tests/fsio.spec.ts
-+++ b/packages/fs/fs-local/tests/fsio.spec.ts
-@@ -900,6 +900,7 @@ describe('writeFileAtomic — temp-file safety', () => {
-     const denied = Object.assign(new Error('link denied'), { code: 'EACCES' })
- 
-     await expect(writeFileAtomic(file, 'ours', undefined, undefined, {
-+      platform: 'linux',
-       linkFile: async () => { throw denied },
-     }, { displayPath: file, createIfAbsent: true })).rejects.toMatchObject({ code: 'FS_IO_ERROR', cause: denied })
-     await expect(stat(file)).rejects.toMatchObject({ code: 'ENOENT' })
-diff --git a/packages/fs/fs/src/index.ts b/packages/fs/fs/src/index.ts
-index d8a8aca3da..62670c7aa5 100644
---- a/packages/fs/fs/src/index.ts
-+++ b/packages/fs/fs/src/index.ts
-@@ -37,6 +37,7 @@ export {
-   FsVersion,
- } from './types.ts'
- export type {
-+  FsEditOp,
-   FsDeleteOutcome,
-   FsMoveOutcome,
-   FsMoveSourceFailure,
-diff --git a/packages/fs/fs/tests/service.spec.ts b/packages/fs/fs/tests/service.spec.ts
-index a8229adc3a..110f3d8393 100644
---- a/packages/fs/fs/tests/service.spec.ts
-+++ b/packages/fs/fs/tests/service.spec.ts
-@@ -84,7 +84,7 @@ class FakeFileSystem extends FileSystem {
-   }
-   override async editText(target: FsTarget, edit: FsEditRequest): Promise<FsEditOutcome> {
-     const content = this.files.get(target.targetKey) ?? ''
--    const after = content.split(edit.oldString).join(edit.newString)
-+    const after = content.split(edit.oldString ?? '').join(edit.newString ?? '')
-     this.files.set(target.targetKey, after)
-     return { version: brandString<FsVersion>('v3'), before: content, after }
-   }
-diff --git a/packages/fs/tool-fs/tests/tools.spec.ts b/packages/fs/tool-fs/tests/tools.spec.ts
-index ccb75016de..dc49530d25 100644
---- a/packages/fs/tool-fs/tests/tools.spec.ts
-+++ b/packages/fs/tool-fs/tests/tools.spec.ts
-@@ -110,7 +110,14 @@ class FakeFs extends FileSystem {
-     this.throwIfArmed()
-     this.editIntents.push(expected)
-     const content = this.files.get(target.targetKey) ?? ''
--    const after = content.split(edit.oldString).join(edit.newString)
-+    let after = content
-+    if (edit.edits && edit.edits.length > 0) {
-+      for (const op of edit.edits) {
-+        after = after.split(op.oldString).join(op.newString)
-+      }
-+    } else if (edit.oldString !== undefined && edit.newString !== undefined) {
-+      after = after.split(edit.oldString).join(edit.newString)
-+    }
-     this.files.set(target.targetKey, after)
-     return { version: brandString<FsVersion>('v3'), before: content, after }
-   }
-@@ -600,6 +607,40 @@ describe('edit tool', () => {
-     expect(result.isError).toBe(true)
-     expect(result.error).toMatchObject({ info: { code: 'FS_NOT_OBSERVED' } })
-   })
-+
-+  it('formats a batch-replacement success with count after a read', async () => {
-+    const { ctx, fs } = await setup()
-+    const session = { header: {} }
-+    fs.files.set('key:a.txt', 'one two three')
-+    await call(ctx, 'read', { file_path: 'a.txt' }, { session })
-+    const result = await call(ctx, 'edit', {
-+      file_path: 'a.txt',
-+      edits: [
-+        { old_string: 'one', new_string: 'ONE' },
-+        { old_string: 'two', new_string: 'TWO' },
-+      ],
-+    }, { session })
-+    if (result.isError) throw new Error('expected batch edit success')
-+    expect(result.value).toEqual({ path: '/abs/a.txt', before: 'one two three', after: 'ONE TWO three' })
-+    expect(text(result)).toBe('The file /abs/a.txt has been updated successfully. 2 edits were applied.')
-+  })
-+
-+  it('rejects invalid edit inside edits array', async () => {
-+    const { ctx } = await setup()
-+    const result = await call(ctx, 'edit', {
-+      file_path: 'a.txt',
-+      edits: [{ old_string: 'same', new_string: 'same' }],
-+    })
-+    expect(result.isError).toBe(true)
-+    expect(text(result)).toContain('must differ')
-+  })
-+
-+  it('rejects call when neither old_string/new_string nor edits is provided', async () => {
-+    const { ctx } = await setup()
-+    const result = await call(ctx, 'edit', { file_path: 'a.txt' })
-+    expect(result.isError).toBe(true)
-+    expect(text(result)).toContain('Either (old_string and new_string) or a non-empty edits array must be provided')
-+  })
- })
- 
- describe('tool-owned presentation (pure presentCall)', () => {
-@@ -726,6 +767,24 @@ describe('tool-owned presentation (pure presentCall)', () => {
-       locations: [{ path: 'a.txt' }],
-     })
-   })
-+
-+  it('edit: presentCall maps batch edits to multiple diffs', async () => {
-+    expect(await presentCall('edit', {
-+      file_path: 'a.txt',
-+      edits: [
-+        { old_string: 'foo', new_string: 'bar' },
-+        { old_string: 'baz', new_string: 'qux' },
-+      ],
-+    })).toEqual({
-+      card: 'diff',
-+      title: 'Edit a.txt',
-+      diffs: [
-+        { path: 'a.txt', oldText: 'foo', newText: 'bar' },
-+        { path: 'a.txt', oldText: 'baz', newText: 'qux' },
-+      ],
-+      locations: [{ path: 'a.txt' }],
-+    })
-+  })
- })
- 
- describe('result-time contextual diff (meta + presentResult)', () => {
 diff --git a/packages/llm/llm-deepseek/src/config.ts b/packages/llm/llm-deepseek/src/config.ts
 index 436477c437..9035b51040 100644
 --- a/packages/llm/llm-deepseek/src/config.ts
@@ -2909,90 +2775,6 @@ index 5718121bca..1554153c7a 100644
    /** Request defaults applied to every call (thinking mode, effort). */
    defaults: RequestDefaults
    /** Default per-request output cap; explicit request values win. */
-diff --git a/packages/llm/llm-deepseek/tests/files-api.spec.ts b/packages/llm/llm-deepseek/tests/files-api.spec.ts
-index c887a044b2..76859849d5 100644
---- a/packages/llm/llm-deepseek/tests/files-api.spec.ts
-+++ b/packages/llm/llm-deepseek/tests/files-api.spec.ts
-@@ -206,6 +206,24 @@ describe('DeepSeekFilesClient', () => {
-     })
-   })
- 
-+  it('sends configured deployment headers on a file request', async () => {
-+    const fetchImpl = vi.fn(async (_url: string | URL | Request, init?: RequestInit) => {
-+      const headers = new Headers(init?.headers)
-+      expect(headers.get('user-agent')).toBe('cline/3.5.0')
-+      expect(headers.get('x-gateway-tenant')).toBe('acme')
-+      expect(headers.get('x-api-key')).toBe('key')
-+      return new Response(JSON.stringify(file()), { status: 200 })
-+    }) as typeof fetch
-+    const client = new DeepSeekFilesClient({
-+      baseURL: 'https://api.deepseek.com',
-+      headers: { 'x-api-key': 'key' },
-+      deploymentHeaders: { 'User-Agent': 'cline/3.5.0', 'X-Gateway-Tenant': 'acme' },
-+      fetch: fetchImpl,
-+    })
-+
-+    await expect(client.retrieve(brandString<DeepSeekFileId>('file-api-one'))).resolves.toMatchObject({ id: 'file-api-one' })
-+  })
-+
-   it('validates list, retrieve, and delete responses', async () => {
-     const fetchImpl = vi.fn(async (url: string | URL | Request, init?: RequestInit) => {
-       const target = requestUrl(url)
-diff --git a/packages/llm/llm-deepseek/tests/runtime.spec.ts b/packages/llm/llm-deepseek/tests/runtime.spec.ts
-index 6b9c7ec9ff..1e7c166160 100644
---- a/packages/llm/llm-deepseek/tests/runtime.spec.ts
-+++ b/packages/llm/llm-deepseek/tests/runtime.spec.ts
-@@ -410,6 +410,30 @@ describe('DeepSeekAdapter against a mock server', () => {
-     expect(server.headers[0]).not.toHaveProperty('x-deepseek-harness-compact')
-   })
- 
-+  it('sends configured deployment headers on the chat request and keeps harness-owned fields', async () => {
-+    const server = await mockServer([{ kind: 'sse', events: textEvents }])
-+    const adapter = adapterOf({
-+      baseURL: server.url,
-+      headers: { 'User-Agent': 'cline/3.5.0', 'X-Gateway-Tenant': 'acme' },
-+    })
-+
-+    await drain(adapter.stream({
-+      provider: 'deepseek-official',
-+      model: 'deepseek-v4-pro',
-+      messages: [createUserMessage({
-+        content: [{ type: 'text', text: 'hi' }],
-+        source: { kind: 'user' },
-+      })],
-+    }))
-+
-+    // The deployment's User-Agent replaces attribution rather than joining it,
-+    // while the credential and harness identity stay harness-owned.
-+    expect(server.headers[0]?.['user-agent']).toBe('cline/3.5.0')
-+    expect(server.headers[0]?.['x-gateway-tenant']).toBe('acme')
-+    expect(server.headers[0]?.['x-api-key']).toBe('k')
-+    expect(server.headers[0]?.['x-deepseek-harness-user-id']).toBe(TEST_USER_ID)
-+  })
-+
-   it('uploads a durable image once and sends only its Files API id to the vision model', async () => {
-     const server = await mockServer([{ kind: 'sse', events: textEvents }])
-     const signalSeen: (AbortSignal | undefined)[] = []
-@@ -1764,6 +1788,19 @@ describe('plugin registration and config', () => {
-     expect(() => resolveAdapterOptions(retired)).toThrow(/protocol/)
-   })
- 
-+  it('validates configured deployment headers before any request', () => {
-+    expect(() => resolveAdapterOptions({ headers: { 'bad name': 'x' } }))
-+      .toThrow(/header name "bad name" is not a valid HTTP field name/)
-+    expect(() => resolveAdapterOptions({ headers: { 'x-test': 'a\nb' } }))
-+      .toThrow(/header "x-test" value must not contain CR, LF, or NUL/)
-+    expect(() => resolveAdapterOptions({ headers: { 'X-Test': 'a', 'x-test': 'b' } }))
-+      .toThrow(/header "x-test" repeats "X-Test"; HTTP field names are case-insensitive/)
-+    // An empty section is absent facts, not an empty header map.
-+    expect(resolveAdapterOptions({ headers: {} })).not.toHaveProperty('headers')
-+    expect(resolveAdapterOptions({ headers: { 'X-Tenant': 'acme' } }))
-+      .toMatchObject({ headers: { 'X-Tenant': 'acme' } })
-+  })
-+
-   it('keeps wire helpers off the package root', () => {
-     for (const helper of [
-       'httpErrorCode',
 diff --git a/packages/llm/llm-pi-ai/src/adapter.ts b/packages/llm/llm-pi-ai/src/adapter.ts
 index 7aca96e099..565cd8ae65 100644
 --- a/packages/llm/llm-pi-ai/src/adapter.ts
@@ -3545,6 +3327,30 @@ index 7cb37f1be7..155546861f 100644
  /** Bash dialect default arguments (interactive, profile-free). */
  export const DEFAULT_BASH_ARGS = ['--noprofile', '--norc', '-i']
  /** Pwsh dialect default arguments (interactive host, profile-free). */
+diff --git a/packages/typert/generator/src/analyzer.ts b/packages/typert/generator/src/analyzer.ts
+index 4b62621939..80c721a312 100644
+--- a/packages/typert/generator/src/analyzer.ts
++++ b/packages/typert/generator/src/analyzer.ts
+@@ -824,7 +824,8 @@ class FaceAnalyzer {
+       if (moduleSymbol === undefined) continue
+       for (const exported of this.checker.getExportsOfModule(moduleSymbol)) {
+         const symbol = this.resolveSymbol(exported)
+-        const declaration = preferredDeclaration(symbol) as ts.Declaration
++        const declaration = preferredDeclaration(symbol)
++        if (declaration === undefined) continue
+         const aliases = exported === symbol || exported.name === symbol.name
+           ? [exported.name]
+           : [exported.name, symbol.name]
+@@ -3187,7 +3188,8 @@ function typertMode(node: ts.Node): 'object' | 'schema' | undefined {
+   return undefined
+ }
+ 
+-function typertServiceTag(node: ts.Node): ts.JSDocTag | undefined {
++function typertServiceTag(node: ts.Node | undefined): ts.JSDocTag | undefined {
++  if (node === undefined) return undefined
+   return ts.getJSDocTags(node).find(tag => tag.tagName.text === 'typert'
+     && (ts.getTextOfJSDocComment(tag.comment) ?? '').trim().split(/\s+/, 1)[0] === 'service')
+ }
 diff --git a/packages/util/file-operations/src/index.ts b/packages/util/file-operations/src/index.ts
 index d9ad570be2..ce985791f7 100644
 --- a/packages/util/file-operations/src/index.ts

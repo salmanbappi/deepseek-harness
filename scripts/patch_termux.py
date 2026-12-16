@@ -1417,7 +1417,7 @@ def patch_settings_mobile():
         css = f.read()
 
     # Already fully patched with mobile header and portal
-    if "createPortal" in tsx and "css.mobileHeader" in tsx and ".mobileHeader" in css:
+    if ("createPortal" in tsx or "<Portal>" in tsx) and "css.mobileHeader" in tsx and ".mobileHeader" in css:
         return True
 
     header_jsx = """        <div className={css.mobileHeader}>
@@ -1436,7 +1436,7 @@ def patch_settings_mobile():
     react_import = "import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react'\n"
     panel_tail = "      </div>\n    </div>\n  )\n}\n"
 
-    has_portal = "createPortal" in tsx
+    has_portal = "createPortal" in tsx or "<Portal>" in tsx
     applied = []
 
     for marker, upstream, patched, label in (
@@ -1452,7 +1452,7 @@ def patch_settings_mobile():
             "portal render",
         ),
     ):
-        if marker in tsx or (has_portal and label in ("panel binding", "portal render")):
+        if marker in tsx or (has_portal and label in ("react-dom import", "panel binding", "portal render")):
             continue
         if upstream not in tsx:
             if label == "mobile header row (legacy)":
