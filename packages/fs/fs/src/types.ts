@@ -5,7 +5,7 @@
  * @module @deepseek-ai/dsh-fs/types
  */
 
-import { HarnessError } from '@deepseek-ai/dsh-llm'
+import { HarnessError } from '@deepseek-ai/dsh-error'
 import type { Branded } from '@deepseek-ai/dsh-brand'
 
 /**
@@ -143,26 +143,26 @@ export interface FsWriteOutcome {
   after: string
 }
 
-/** A single literal-replacement edit operation. */
-export interface FsEditOp {
+/**
+ * Outcome of a full-file byte write. Bytes carry no diff basis, so the outcome
+ * reports only what the write produced: a caller that needs the previous
+ * content reads it first.
+ */
+export interface FsWriteBytesOutcome {
+  /** Whether the write created a new file or replaced an existing one. */
+  operation: 'create' | 'update'
+  /** Opaque version of the file after the write. */
+  version: FsVersion
+}
+
+/** A literal-replacement edit request. */
+export interface FsEditRequest {
   /** Literal non-empty text to replace. Must match exactly (after line-ending normalization). */
   oldString: string
   /** Literal replacement text. An empty string deletes the matched text. */
   newString: string
   /** Replace every match instead of requiring exactly one. */
-  replaceAll?: boolean
-}
-
-/** A literal-replacement edit request: either a single edit operation or a batch of edit operations. */
-export interface FsEditRequest {
-  /** Literal non-empty text to replace. Must match exactly (after line-ending normalization). */
-  oldString?: string
-  /** Literal replacement text. An empty string deletes the matched text. */
-  newString?: string
-  /** Replace every match instead of requiring exactly one. */
-  replaceAll?: boolean
-  /** List of edit operations to apply sequentially in an atomic transaction. */
-  edits?: FsEditOp[]
+  replaceAll: boolean
 }
 
 /** Outcome of a literal edit. */
