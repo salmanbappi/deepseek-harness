@@ -81,7 +81,7 @@ jobs:
         run: python3 scripts/patch_termux.py --check
 
       - name: Install Dependencies
-        run: pnpm install --frozen-lockfile --ignore-scripts
+        run: pnpm install --frozen-lockfile=false --ignore-scripts
 
       - name: Build — Host TypeScript
         env:
