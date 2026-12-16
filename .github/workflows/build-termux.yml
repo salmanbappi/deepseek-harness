@@ -53,6 +53,11 @@ jobs:
         with:
           python-version: '3.12'
 
+      - name: Install Packaging Utilities (zstd, esbuild)
+        run: |
+          sudo apt-get update && sudo apt-get install -y --no-install-recommends zstd
+          npm install -g esbuild
+
       - name: Resolve Version
         id: pkg
         run: |
@@ -150,11 +155,21 @@ jobs:
           echo ""
           echo "Archive: $ARCHIVE  ($(du -sh "$ARCHIVE" | cut -f1))"
 
+      - name: Package Self-Contained Mobile Prebuilt Bundle (.tar.zst)
+        run: |
+          set -euo pipefail
+          MOBILE_ARCHIVE="dsh-mobile-prebuilt-v${VERSION}.tar.zst"
+          echo "MOBILE_ARCHIVE_NAME=$MOBILE_ARCHIVE" >> $GITHUB_ENV
+          python3 scripts/package_mobile_prebuilt.py --source . --out "$MOBILE_ARCHIVE"
+          ls -lh "$MOBILE_ARCHIVE"
+
       - name: Upload Artifact
         uses: actions/upload-artifact@v4
         with:
           name: dsh-termux-prebuilt-v${{ env.VERSION }}
-          path: ${{ env.ARCHIVE_NAME }}
+          path: |
+            ${{ env.ARCHIVE_NAME }}
+            ${{ env.MOBILE_ARCHIVE_NAME }}
           retention-days: 30
 
       - name: Publish GitHub Release
@@ -163,11 +178,11 @@ jobs:
         run: |
           TAG="v${VERSION}"
           if gh release view "$TAG" >/dev/null 2>&1; then
-            echo "Release $TAG exists. Uploading $ARCHIVE_NAME..."
-            gh release upload "$TAG" "$ARCHIVE_NAME" --clobber
+            echo "Release $TAG exists. Uploading $ARCHIVE_NAME and $MOBILE_ARCHIVE_NAME..."
+            gh release upload "$TAG" "$ARCHIVE_NAME" "$MOBILE_ARCHIVE_NAME" --clobber
           else
             echo "Creating release $TAG..."
-            gh release create "$TAG" "$ARCHIVE_NAME" \
+            gh release create "$TAG" "$ARCHIVE_NAME" "$MOBILE_ARCHIVE_NAME" \
               --title "DeepSeek Harness v${VERSION}" \
               --notes "## DeepSeek Harness — v${VERSION}
 
