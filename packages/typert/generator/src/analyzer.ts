@@ -3187,7 +3187,8 @@ function typertMode(node: ts.Node): 'object' | 'schema' | undefined {
   return undefined
 }
 
-function typertServiceTag(node: ts.Node): ts.JSDocTag | undefined {
+function typertServiceTag(node: ts.Node | undefined): ts.JSDocTag | undefined {
+  if (node === undefined) return undefined
   return ts.getJSDocTags(node).find(tag => tag.tagName.text === 'typert'
     && (ts.getTextOfJSDocComment(tag.comment) ?? '').trim().split(/\s+/, 1)[0] === 'service')
 }

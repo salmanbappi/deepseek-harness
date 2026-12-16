@@ -43,10 +43,10 @@ jobs:
         with:
           dest: ${{ runner.temp }}/setup-pnpm
 
-      - name: Setup Node.js 22
+      - name: Setup Node.js 24
         uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: 24
 
       - name: Setup Python 3.12
         uses: actions/setup-python@v5
@@ -81,7 +81,7 @@ jobs:
         run: python3 scripts/patch_termux.py --check
 
       - name: Install Dependencies
-        run: pnpm install --frozen-lockfile=false --ignore-scripts
+        run: pnpm install --frozen-lockfile --ignore-scripts
 
       - name: Build — Host TypeScript
         env:
