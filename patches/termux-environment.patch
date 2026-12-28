@@ -18,10 +18,10 @@ index ff3ca620b7..1458e23d10 100644
    <body>
      <div id="root"></div>
 diff --git a/package.json b/package.json
-index cad7cd5ba2..3610a4f29d 100644
+index 752f68e854..2a6da724e6 100644
 --- a/package.json
 +++ b/package.json
-@@ -232,7 +232,7 @@
+@@ -240,7 +240,7 @@
      "release:pack": "tsx scripts/release/pack.ts",
      "release:verify-packed-install": "tsx scripts/release/verify-packed-install.ts",
      "release:publish": "tsx scripts/release/publish.ts",
@@ -45,7 +45,7 @@ index b15fea8b94..8bcd57c344 100644
          ({ stdout } = await run('xdg-user-dir', ['DOCUMENTS'], signal, 'hidden'))
          break
 diff --git a/packages/attachment/attachment-local/src/store.ts b/packages/attachment/attachment-local/src/store.ts
-index 5e935f6b46..1f580595f9 100644
+index 9e1b5abea8..ca2bd7da66 100644
 --- a/packages/attachment/attachment-local/src/store.ts
 +++ b/packages/attachment/attachment-local/src/store.ts
 @@ -2,7 +2,7 @@
@@ -131,7 +131,7 @@ index 5e935f6b46..1f580595f9 100644
      // read-only mode when the deduplication path observes an existing object.
      await chmod(target, 0o400)
 diff --git a/packages/attachment/attachment-local/tests/store.spec.ts b/packages/attachment/attachment-local/tests/store.spec.ts
-index 6e7ff4b011..2339aa3ca3 100644
+index ae1d56dc40..3afa35d0f7 100644
 --- a/packages/attachment/attachment-local/tests/store.spec.ts
 +++ b/packages/attachment/attachment-local/tests/store.spec.ts
 @@ -19,6 +19,7 @@ import {
@@ -163,7 +163,7 @@ index 6e7ff4b011..2339aa3ca3 100644
    await Promise.all(roots.splice(0).map(path => rm(path, { recursive: true, force: true })))
  })
  
-@@ -311,4 +319,14 @@ describe('local attachment store', () => {
+@@ -314,4 +322,14 @@ describe('local attachment store', () => {
        data: Uint8Array.of(...prepared.data, 0),
      })).rejects.toMatchObject({ code: 'ATTACHMENT_CORRUPT' })
    })
@@ -229,10 +229,10 @@ index f19b5a281b..d3c6a794ec 100644
 +  // Gracefully fallback when worker environment lacks internal loaders
 +}
 diff --git a/packages/boot/app-boot/src/profile.ts b/packages/boot/app-boot/src/profile.ts
-index 748e5faadd..094aad5dd8 100644
+index 11cc5d711a..bd51706429 100644
 --- a/packages/boot/app-boot/src/profile.ts
 +++ b/packages/boot/app-boot/src/profile.ts
-@@ -778,6 +778,8 @@ export function resolveBundleDir(
+@@ -765,6 +765,8 @@ export function resolveBundleDir(
   * @param options - `userLayer: false` skips reading `cordis.patch.yml`.
   * @returns the successfully loaded bundle layers and optional user patch layer.
   */
@@ -241,7 +241,7 @@ index 748e5faadd..094aad5dd8 100644
  export function loadProfileDirectory(
    binName: string,
    dir: string,
-@@ -793,18 +795,23 @@ export function loadProfileDirectory(
+@@ -780,18 +782,23 @@ export function loadProfileDirectory(
    for (const packageName of bundles) {
      try {
        const packageDir = resolveBundleDir(binName, packageName, installAnchor, dir)
@@ -277,7 +277,7 @@ index 748e5faadd..094aad5dd8 100644
        skippedBundles.push({ packageName, reason: String(error) })
      }
 diff --git a/packages/bundle/base/cordis.patch.yml b/packages/bundle/base/cordis.patch.yml
-index bf28714592..10c10fadea 100644
+index fc37512759..afe21bd915 100644
 --- a/packages/bundle/base/cordis.patch.yml
 +++ b/packages/bundle/base/cordis.patch.yml
 @@ -27,7 +27,7 @@
@@ -289,7 +289,7 @@ index bf28714592..10c10fadea 100644
        config:
          root: []
  
-@@ -262,7 +262,7 @@
+@@ -278,7 +278,7 @@
      - id: sandbox-policy
        name: '@deepseek-ai/dsh-sandbox-policy'
        config:
@@ -297,8 +297,8 @@ index bf28714592..10c10fadea 100644
 +        mode: !!js "process.env.DSH_PERMISSION_MODE ?? (process.platform === 'android' ? 'danger-full-access' : 'workspace-write')"
          workspaceRoot: !!js process.cwd()
  
-     - id: bash-sandbox
-@@ -278,7 +278,7 @@
+     # Where a workspace registry is mounted, the row records the saved environment a Session follows at the
+@@ -299,7 +299,7 @@
      - id: approval
        name: '@deepseek-ai/dsh-user-approval'
        config:
@@ -307,7 +307,7 @@ index bf28714592..10c10fadea 100644
  
      - id: permission
        name: '@deepseek-ai/dsh-permission-presets'
-@@ -520,6 +520,12 @@
+@@ -533,6 +533,12 @@
        config:
          apiKeyEnv: DEEPSEEK_API_KEY
  
@@ -321,19 +321,19 @@ index bf28714592..10c10fadea 100644
        name: '@deepseek-ai/dsh-web-deepseek-api'
  
 diff --git a/packages/bundle/base/package.json b/packages/bundle/base/package.json
-index c025255402..aab4f85d30 100644
+index 62e379dda4..1580feaa78 100644
 --- a/packages/bundle/base/package.json
 +++ b/packages/bundle/base/package.json
-@@ -137,7 +137,9 @@
+@@ -138,7 +138,9 @@
      "@deepseek-ai/dsh-web": "workspace:*",
      "@deepseek-ai/dsh-web-deepseek-api": "workspace:*",
      "@deepseek-ai/dsh-web-fetch-http": "workspace:*",
 +    "@deepseek-ai/dsh-web-search-brave": "workspace:*",
      "@deepseek-ai/dsh-web-search-deepseek": "workspace:*",
 +    "@deepseek-ai/dsh-web-search-tavily": "workspace:*",
-     "@deepseek-ai/dsh-workflow-ptc": "workspace:*",
      "@deepseek-ai/dsh-working-directory": "workspace:*",
-     "@deepseek-ai/dsh-working-directory-context": "workspace:*"
+     "@deepseek-ai/dsh-working-directory-context": "workspace:*",
+     "@deepseek-ai/dsh-session-search-sqlite": "workspace:*"
 diff --git a/packages/bundle/headless/cordis.patch.yml b/packages/bundle/headless/cordis.patch.yml
 index b22e9115be..758368bd75 100644
 --- a/packages/bundle/headless/cordis.patch.yml
@@ -348,10 +348,10 @@ index b22e9115be..758368bd75 100644
      additionalWritableRoots: !!js ctx.headlessStartup.additionalWritableRoots
  
 diff --git a/packages/bundle/web-app/cordis.patch.yml b/packages/bundle/web-app/cordis.patch.yml
-index 6fbbf62728..9b034f282d 100644
+index 799d1fb21f..3051d21a06 100644
 --- a/packages/bundle/web-app/cordis.patch.yml
 +++ b/packages/bundle/web-app/cordis.patch.yml
-@@ -240,6 +240,7 @@
+@@ -243,6 +243,7 @@
      # package, which a host-side bundle cannot import.
      - id: client-hmr
        name: '@deepseek-ai/dsh-client-hmr'
@@ -359,7 +359,7 @@ index 6fbbf62728..9b034f282d 100644
  
      # ── browser plugin roster (dsh.client rows; node halves are layer-2 hosts) ──
  
-@@ -344,6 +345,7 @@
+@@ -347,6 +348,7 @@
  
      - id: office-kit
        name: '@deepseek-ai/dsh-office-kit'
@@ -368,10 +368,10 @@ index 6fbbf62728..9b034f282d 100644
          outputDirectory: !!js dshHomePath('office-kit', 'outputs')
  
 diff --git a/packages/client/connection/src/api-request-trust.ts b/packages/client/connection/src/api-request-trust.ts
-index ed7b92b41b..edc33cba1e 100644
+index 7c1cad3d34..2e734f32ed 100644
 --- a/packages/client/connection/src/api-request-trust.ts
 +++ b/packages/client/connection/src/api-request-trust.ts
-@@ -140,7 +140,10 @@ export function isTrustedApiRequest(
+@@ -132,7 +132,10 @@ export function isTrustedApiRequest(
      && !isBindAddressAuthority(hostUrl, bindHost)) return false
    // Cross-site fence: modern browsers label the initiator relationship on
    // every fetch; an explicit cross-site marker is refused regardless of Origin.
@@ -422,10 +422,10 @@ index 794ec53652..6b3483804b 100644
 +  }
 +}
 diff --git a/packages/client/ui-chat/src/client/chat/ChatGroupSeat.module.css b/packages/client/ui-chat/src/client/chat/ChatGroupSeat.module.css
-index 4e53a4ce59..07339fbb88 100644
+index 340249fd76..2e1c48d919 100644
 --- a/packages/client/ui-chat/src/client/chat/ChatGroupSeat.module.css
 +++ b/packages/client/ui-chat/src/client/chat/ChatGroupSeat.module.css
-@@ -104,6 +104,7 @@
+@@ -106,6 +106,7 @@
    overflow-y: auto;
    overscroll-behavior-y: auto;
    scrollbar-gutter: stable;
@@ -447,10 +447,10 @@ index ba9f481e59..c1eed97c9c 100644
          <span className={css.activityIcon} data-step-process-icon>{PROCESS_ICONS[activity]}</span>
          <span className={css.chevron} data-step-process-chevron>
 diff --git a/packages/client/ui-chat/src/client/chat/ChatView.tsx b/packages/client/ui-chat/src/client/chat/ChatView.tsx
-index 992726453a..7c35de940e 100644
+index 43db6ab951..211b018b26 100644
 --- a/packages/client/ui-chat/src/client/chat/ChatView.tsx
 +++ b/packages/client/ui-chat/src/client/chat/ChatView.tsx
-@@ -319,6 +319,7 @@ export function ChatView({
+@@ -325,6 +325,7 @@ export function ChatView({
            <button
              type="button"
              className={css.toBottom}
@@ -471,10 +471,10 @@ index d34df73398..db3402246f 100644
    border-radius: var(--dsw-radius-lg);
    background: var(--dsw-alias-markdown-code-block);
 diff --git a/packages/client/ui-chat/src/client/chat/MessageIconActions.module.css b/packages/client/ui-chat/src/client/chat/MessageIconActions.module.css
-index de70efe76f..fd1b64eecd 100644
+index 49450ff904..098d5dbe56 100644
 --- a/packages/client/ui-chat/src/client/chat/MessageIconActions.module.css
 +++ b/packages/client/ui-chat/src/client/chat/MessageIconActions.module.css
-@@ -121,3 +121,40 @@
+@@ -114,3 +114,40 @@
    clip: rect(0 0 0 0);
    white-space: nowrap;
  }
@@ -574,11 +574,11 @@ index 3c601efeed..e056aa9600 100644
          }}
        >
 diff --git a/packages/client/ui-chat/src/client/chat/TurnTailNodeView.module.css b/packages/client/ui-chat/src/client/chat/TurnTailNodeView.module.css
-index bfa386d31c..a8e20d19cb 100644
+index 045dd646d5..97490b4bb5 100644
 --- a/packages/client/ui-chat/src/client/chat/TurnTailNodeView.module.css
 +++ b/packages/client/ui-chat/src/client/chat/TurnTailNodeView.module.css
-@@ -10,3 +10,17 @@
-   margin-top: 4px;
+@@ -25,3 +25,17 @@
+   margin-top: var(--turn-actions-offset, 4px);
    margin-left: -6px;
  }
 +
@@ -1138,18 +1138,18 @@ index d953998ea2..c0c28f07f1 100644
 +  }
 +}
 diff --git a/packages/client/ui-conversation/src/client/skeleton/ConversationRoot.module.css b/packages/client/ui-conversation/src/client/skeleton/ConversationRoot.module.css
-index 59b93acc1f..1654748c1c 100644
+index f96f404649..434099babc 100644
 --- a/packages/client/ui-conversation/src/client/skeleton/ConversationRoot.module.css
 +++ b/packages/client/ui-conversation/src/client/skeleton/ConversationRoot.module.css
-@@ -614,6 +614,7 @@
-      gutter moves the input card sideways by the bar's width whenever the two
-      differ ([decision](../../../../../../.agents/notes/archived/bug-fix/2026-08-04-composer-tab-gutter-reservation.md)). */
+@@ -649,6 +649,7 @@
+      so an `auto` gutter moves the input card sideways by the bar's width
+      whenever the bar comes or goes ([decision](../../../../../../.agents/notes/archived/bug-fix/2026-08-04-composer-tab-gutter-reservation.md)). */
    scrollbar-gutter: stable;
 +  overflow-anchor: none;
  }
  
- /* While the Session panel plays its entrance or exit, the probe in the aside
-@@ -791,3 +792,19 @@
+ /* While the Session panel plays its entrance or exit, it marks this
+@@ -785,3 +786,19 @@
  .embeddedBody[data-content-phase='settling'] :where(:scope, *) .composerSeat {
    visibility: hidden;
  }
@@ -1170,10 +1170,10 @@ index 59b93acc1f..1654748c1c 100644
 +}
 +
 diff --git a/packages/client/ui-conversation/src/client/skeleton/HeroShell.module.css b/packages/client/ui-conversation/src/client/skeleton/HeroShell.module.css
-index b77a34c2c6..b1a8b8b8cd 100644
+index 98147369b9..93634e1dc3 100644
 --- a/packages/client/ui-conversation/src/client/skeleton/HeroShell.module.css
 +++ b/packages/client/ui-conversation/src/client/skeleton/HeroShell.module.css
-@@ -235,3 +235,27 @@
+@@ -252,3 +252,27 @@
    line-height: 18px;
    color: var(--dsw-alias-state-error-primary);
  }
@@ -1224,10 +1224,10 @@ index 0a9edbadf8..393c606807 100644
      && args.old_string.length > 0
      && typeof args.new_string === 'string'
 diff --git a/packages/client/ui-layout/src/client/AppFrame.module.css b/packages/client/ui-layout/src/client/AppFrame.module.css
-index 31d559158a..cf2fc2b530 100644
+index b1babc5e8b..6f0ee90bff 100644
 --- a/packages/client/ui-layout/src/client/AppFrame.module.css
 +++ b/packages/client/ui-layout/src/client/AppFrame.module.css
-@@ -404,3 +404,114 @@
+@@ -405,3 +405,114 @@
  .overlayLayer > * {
    pointer-events: auto;
  }
@@ -1343,10 +1343,10 @@ index 31d559158a..cf2fc2b530 100644
 +  to { opacity: 1; }
 +}
 diff --git a/packages/client/ui-layout/src/client/AppFrame.tsx b/packages/client/ui-layout/src/client/AppFrame.tsx
-index 1886bcc54b..e3ec4ca5cb 100644
+index cff7b12c3c..7cd74c49ac 100644
 --- a/packages/client/ui-layout/src/client/AppFrame.tsx
 +++ b/packages/client/ui-layout/src/client/AppFrame.tsx
-@@ -306,6 +306,38 @@ export function AppFrame({
+@@ -289,6 +289,38 @@ export function AppFrame({
    // Windows native captions keep their controls in the caption row instead.
    // AppFrame.module.css reserves clearance for the seat's rendered controls.
    const leading = useMemo(() => renderSlot('shell.leading', {}), [renderSlot])
@@ -1385,7 +1385,7 @@ index 1886bcc54b..e3ec4ca5cb 100644
    const leadingMounted = drawer || darwin && sidebarCollapsed
  
    return (
-@@ -334,7 +366,7 @@ export function AppFrame({
+@@ -317,7 +349,7 @@ export function AppFrame({
        />
        {drawer && <div className={css.drawerMask} data-sidebar-mask aria-hidden="true"
          onClick={drawerOpen ? () => { actions.toggleSidebar() } : undefined} />}
@@ -1395,10 +1395,10 @@ index 1886bcc54b..e3ec4ca5cb 100644
          {...inertProps(drawer && sidebarCollapsed)}>
          {sidebar}
 diff --git a/packages/client/ui-model-selection/src/client/ModelSelect.module.css b/packages/client/ui-model-selection/src/client/ModelSelect.module.css
-index 5f31baa6bb..7f6dc88e42 100644
+index 6c93471bfb..682000bc64 100644
 --- a/packages/client/ui-model-selection/src/client/ModelSelect.module.css
 +++ b/packages/client/ui-model-selection/src/client/ModelSelect.module.css
-@@ -129,6 +129,19 @@
+@@ -137,6 +137,19 @@
    --dsh-scrollbar-thumb-hover: var(--dsw-alias-scrollbar-hover-l2);
  }
  
@@ -1419,10 +1419,10 @@ index 5f31baa6bb..7f6dc88e42 100644
    width: min(240px, calc(100vw - 24px));
  }
 diff --git a/packages/client/ui-model-selection/src/client/ModelSelect.tsx b/packages/client/ui-model-selection/src/client/ModelSelect.tsx
-index 3cb84c2e13..5de4c7f113 100644
+index 520c8d911f..d0c9b93349 100644
 --- a/packages/client/ui-model-selection/src/client/ModelSelect.tsx
 +++ b/packages/client/ui-model-selection/src/client/ModelSelect.tsx
-@@ -185,7 +185,7 @@ export function ModelSelect(
+@@ -149,7 +149,7 @@ export function ModelSelect(
  
    useEffect(() => {
      if (!open) return
@@ -1431,7 +1431,7 @@ index 3cb84c2e13..5de4c7f113 100644
        // The portaled card is outside the trigger subtree; check both.
        if (rootRef.current?.contains(event.target as Node) === true) return
        if (menuRef.current?.contains(event.target as Node) === true) return
-@@ -407,6 +407,7 @@ export function ModelSelect(
+@@ -371,6 +371,7 @@ export function ModelSelect(
        || menuRef.current?.contains(event.relatedTarget) === true) return
      close()
    }
@@ -1439,7 +1439,7 @@ index 3cb84c2e13..5de4c7f113 100644
  
    const settleSelection = (result: Awaited<ReturnType<ModelSelectInjected['select']>>): void => {
      if (result === undefined) return
-@@ -497,7 +498,6 @@ export function ModelSelect(
+@@ -462,7 +463,6 @@ export function ModelSelect(
        ref={rootRef}
        className={css.root}
        onKeyDown={onRootKeyDown}
@@ -1496,10 +1496,10 @@ index 8a1662e8e3..24622669df 100644
 +  }
 +}
 diff --git a/packages/client/ui-settings-general/src/client/SettingsRoot.module.css b/packages/client/ui-settings-general/src/client/SettingsRoot.module.css
-index 132864b8e4..e2c6c14fef 100644
+index 00badc7b07..d155318639 100644
 --- a/packages/client/ui-settings-general/src/client/SettingsRoot.module.css
 +++ b/packages/client/ui-settings-general/src/client/SettingsRoot.module.css
-@@ -354,3 +354,197 @@
+@@ -353,3 +353,197 @@
     ui-web base.css's body-portal subtraction covers it wherever it overlaps a
     chrome row's drag — including above every column, which an in-root overlay
     could not promise once a chrome row declares drag itself. */
@@ -1698,10 +1698,10 @@ index 132864b8e4..e2c6c14fef 100644
 +  }
 +}
 diff --git a/packages/client/ui-settings-general/src/client/SettingsRoot.tsx b/packages/client/ui-settings-general/src/client/SettingsRoot.tsx
-index cd080b1719..d5ddf2e544 100644
+index 18cd55e3de..b504067168 100644
 --- a/packages/client/ui-settings-general/src/client/SettingsRoot.tsx
 +++ b/packages/client/ui-settings-general/src/client/SettingsRoot.tsx
-@@ -75,6 +75,15 @@ function SettingsPanel({ rows, renderSlot, renderFactorySlot, activeId, onSelect
+@@ -65,6 +65,15 @@ function SettingsPanel({ rows, renderSlot, renderFactorySlot, activeId, onSelect
      <div className={css.overlay} role="presentation">
        <div className={css.mask} aria-hidden="true" onClick={onClose} />
        <div ref={panel} tabIndex={-1} data-shortcut-modal="settings" className={css.panel} role="dialog" aria-modal="true" aria-labelledby={titleId}>
@@ -1717,11 +1717,85 @@ index cd080b1719..d5ddf2e544 100644
          {/* The four seats stay direct children of the panel and take their
              places from its grid: title and header share the first row, the
              navigation and the active section the second. */}
+diff --git a/packages/client/ui-settings-models/src/client/CustomProviderCard.tsx b/packages/client/ui-settings-models/src/client/CustomProviderCard.tsx
+index b2a0a277d8..d87748ee73 100644
+--- a/packages/client/ui-settings-models/src/client/CustomProviderCard.tsx
++++ b/packages/client/ui-settings-models/src/client/CustomProviderCard.tsx
+@@ -99,6 +99,7 @@ export function CustomProviderCard(props: CustomProviderCardProps): ReactNode {
+   const [route, setRoute] = useState('')
+   const [displayName, setDisplayName] = useState('')
+   const [baseURL, setBaseURL] = useState('')
++  const [userAgent, setUserAgent] = useState('')
+   const [protocol, setProtocol] = useState(protocols[0] ?? '')
+   const [keyDraft, setKeyDraft] = useState('')
+   const [models, setModels] = useState<readonly ModelDraft[]>([])
+@@ -123,6 +124,8 @@ export function CustomProviderCard(props: CustomProviderCardProps): ReactNode {
+   const routeTaken = taken.includes(route)
+   const normalizedBaseURL = baseURL.trim()
+   const baseUrlInvalid = baseURL.length > 0 && !isHttpUrl(normalizedBaseURL)
++  const normalizedUserAgent = userAgent.trim()
++  const userAgentInvalid = /[\r\n]/.test(userAgent)
+   // Rows are checked by the same per-row validator the editor cards use, so a
+   // bad row is named by its position here too. Capacities have route-level
+   // fallbacks; what a route cannot default is at least one model. Every row of
+@@ -144,7 +147,7 @@ export function CustomProviderCard(props: CustomProviderCardProps): ReactNode {
+     ...models.length === 0 ? ['models' as const] : [],
+     ...keyMissing ? ['key' as const] : [],
+   ])
+-  const ready = unmet.size === 0 && !routeInvalid && !routeTaken && !baseUrlInvalid
++  const ready = unmet.size === 0 && !routeInvalid && !routeTaken && !baseUrlInvalid && !userAgentInvalid
+     && modelFailure === undefined && keyFailure === undefined
+   /** Whether the last refused create found this requirement unmet and it still is. */
+   const reported = (requirement: Requirement): boolean => refused.unmet.has(requirement) && unmet.has(requirement)
+@@ -163,6 +166,7 @@ export function CustomProviderCard(props: CustomProviderCardProps): ReactNode {
+         ...storesKey ? { apiKeyEnv: keyRef } : {},
+         api: protocol,
+         baseURL: normalizedBaseURL,
++        ...normalizedUserAgent.length === 0 ? {} : { headers: { 'User-Agent': normalizedUserAgent } },
+         models: models.map(model => ({ ...model })),
+       }
+       // `taken` is a snapshot too, so the id check alone cannot see a route
+@@ -284,6 +288,20 @@ export function CustomProviderCard(props: CustomProviderCardProps): ReactNode {
+           {reported('baseURL') && !baseUrlInvalid ? <p className={styles['error']}>{t('customNeedsBaseUrl')}</p> : null}
+         </div>
+       </div>
++      <div className={styles['field']}>
++        <span className={styles['fieldLabel']}>{t('userAgent')}</span>
++        <input
++          className={styles['input']}
++          type="text"
++          value={userAgent}
++          placeholder={t('userAgentPlaceholder')}
++          aria-label={t('userAgent')}
++          aria-invalid={userAgentInvalid}
++          disabled={profileDisabled}
++          onChange={(event) => { setUserAgent(event.target.value) }}
++        />
++        {userAgentInvalid ? <p className={styles['error']}>{t('userAgentInvalid')}</p> : null}
++      </div>
+       <div className={styles['field']}>
+         <span className={styles['fieldLabel']}>{t('keyInput')}</span>
+         <ApiKeyInput
+@@ -318,10 +336,13 @@ export function CustomProviderCard(props: CustomProviderCardProps): ReactNode {
+           baseURL: normalizedBaseURL,
+           api: protocol,
+           ...keyValue.length === 0 ? {} : { apiKey: keyValue },
++          ...normalizedUserAgent.length === 0 ? {} : { headers: { 'User-Agent': normalizedUserAgent } },
+         }}
+         probeBlocked={baseUrlInvalid
+           ? 'customBaseUrlInvalid'
+-          : keyFailure === 'keyBlank' ? 'keyBlankNew' : keyFailure}
++          : userAgentInvalid
++            ? 'userAgentInvalid'
++            : keyFailure === 'keyBlank' ? 'keyBlankNew' : keyFailure}
+         operations={operations}
+         t={t}
+         disabled={profileDisabled}
 diff --git a/packages/client/ui-settings-models/src/client/ModelListEditor.tsx b/packages/client/ui-settings-models/src/client/ModelListEditor.tsx
-index 4be182a9e0..981b9dbd1f 100644
+index 2529db0cee..9f41772ab1 100644
 --- a/packages/client/ui-settings-models/src/client/ModelListEditor.tsx
 +++ b/packages/client/ui-settings-models/src/client/ModelListEditor.tsx
-@@ -69,6 +69,8 @@ export interface ProbeTarget {
+@@ -55,6 +55,8 @@ export interface ProbeTarget {
    api?: string
    /** Key typed into the form and not yet stored, when there is one. */
    apiKey?: string
@@ -1730,7 +1804,7 @@ index 4be182a9e0..981b9dbd1f 100644
  }
  
  /** Props of {@link ModelListEditor}. */
-@@ -298,6 +300,7 @@ export function ModelListEditor(props: ModelListEditorProps): ReactNode {
+@@ -284,6 +286,7 @@ export function ModelListEditor(props: ModelListEditorProps): ReactNode {
          ...probe.baseURL === undefined || probe.baseURL.length === 0 ? {} : { baseURL: probe.baseURL },
          ...probe.api === undefined ? {} : { api: probe.api },
          ...probe.apiKey === undefined ? {} : { apiKey: probe.apiKey },
@@ -1738,11 +1812,114 @@ index 4be182a9e0..981b9dbd1f 100644
        })
        if (answer.kind === 'refused') {
          setFailure(answer.message)
+diff --git a/packages/client/ui-settings-models/src/client/ProviderEditor.tsx b/packages/client/ui-settings-models/src/client/ProviderEditor.tsx
+index db895545a2..37032d6d90 100644
+--- a/packages/client/ui-settings-models/src/client/ProviderEditor.tsx
++++ b/packages/client/ui-settings-models/src/client/ProviderEditor.tsx
+@@ -249,6 +249,40 @@ export function ProviderEditor(props: ProviderEditorProps): ReactNode {
+       ? schema.deletePath(current, [key])
+       : schema.setPath(current, [key], value))
+   }
++  const userAgentHeader = (source: unknown): { readonly key: string; readonly value: string } | undefined => {
++    if (typeof source !== 'object' || source === null || Array.isArray(source)) return undefined
++    const headers = (source as Record<string, unknown>)['headers']
++    if (typeof headers !== 'object' || headers === null || Array.isArray(headers)) return undefined
++    for (const [key, value] of Object.entries(headers as Record<string, unknown>)) {
++      if (key.toLowerCase() === 'user-agent' && typeof value === 'string' && value.trim().length > 0) {
++        return { key, value }
++      }
++    }
++    return undefined
++  }
++  const draftUserAgent = userAgentHeader(draft)
++  const fallbackUserAgent = userAgentHeader(fallback)
++  const userAgentInvalid = draftUserAgent !== undefined && /[\r\n]/.test(draftUserAgent.value)
++  const setUserAgent = (next: string): void => {
++    setDraft((current) => {
++      const existingHeaders = current['headers']
++      const headers = typeof existingHeaders === 'object' && existingHeaders !== null && !Array.isArray(existingHeaders)
++        ? { ...(existingHeaders as Record<string, unknown>) }
++        : undefined
++      const existingKey = headers === undefined
++        ? undefined
++        : Object.keys(headers).find(key => key.toLowerCase() === 'user-agent')
++      if (next.trim().length === 0) {
++        if (headers === undefined || existingKey === undefined) return current
++        delete headers[existingKey]
++        return Object.keys(headers).length === 0
++          ? schema.deletePath(current, ['headers'])
++          : schema.setPath(current, ['headers'], headers)
++      }
++      const key = existingKey ?? 'User-Agent'
++      return schema.setPath(current, ['headers', key], next)
++    })
++  }
+   const clearsDerivedRef = keyRemoval !== undefined && layout === 'pi-ai'
+     && props.nativeAuth !== undefined && stringAt(draft, 'apiKeyEnv') === deriveKeyRef(props.provider)
+ 
+@@ -301,6 +335,7 @@ export function ProviderEditor(props: ProviderEditorProps): ReactNode {
+   const keyRequirementQuiet = protocolKeyMissing && !refused.keyMissing
+   // An edited-but-unsaved endpoint, and a key typed but not yet stored.
+   const probeBaseURL = stringAt(draft, 'baseURL') ?? stringAt(fallback, 'baseURL')
++  const probeUserAgent = draftUserAgent ?? fallbackUserAgent
+   const probe = {
+     settingsNs: adapterNs,
+     // Naming the route lets an adapter that already describes it answer from
+@@ -309,6 +344,7 @@ export function ProviderEditor(props: ProviderEditorProps): ReactNode {
+     ...probeBaseURL === undefined ? {} : { baseURL: probeBaseURL },
+     ...probeApi === undefined ? {} : { api: probeApi },
+     ...keyValue.length === 0 ? {} : { apiKey: keyValue },
++    ...probeUserAgent === undefined ? {} : { headers: { [probeUserAgent.key]: probeUserAgent.value } },
+   }
+   /**
+    * The write for this card, or a failure message. Every edit travels as
+@@ -450,9 +486,9 @@ export function ProviderEditor(props: ProviderEditorProps): ReactNode {
+ 
+   const submit = useCallback((): void => {
+     if ((props.credentialOnly !== true && modelFailure !== undefined)
+-      || retryFailure !== undefined || shownKeyFailure !== undefined) {
++      || retryFailure !== undefined || userAgentInvalid || shownKeyFailure !== undefined) {
+       // The retry fields sit in a fold that may be closed; the model list unfolds its own rows.
+-      if (retryFailure !== undefined) setCustomizedOpen(true)
++      if (retryFailure !== undefined || userAgentInvalid) setCustomizedOpen(true)
+       setRefused({ attempt: refused.attempt + 1, keyMissing: protocolKeyMissing })
+       return
+     }
+@@ -460,7 +496,7 @@ export function ProviderEditor(props: ProviderEditorProps): ReactNode {
+     void apply()
+   }, [
+     apply, modelFailure, protocolKeyMissing, props.credentialOnly, props.onSubmitCredential, refused.attempt,
+-    retryFailure, shownKeyFailure,
++    retryFailure, shownKeyFailure, userAgentInvalid,
+   ])
+ 
+   if (node === undefined) {
+@@ -620,6 +656,20 @@ export function ProviderEditor(props: ProviderEditorProps): ReactNode {
+                   />
+                   {endpointHint === undefined ? null : <span id={`${props.provider}-endpoint-hint`} className={styles['advancedHint']}>{endpointHint}</span>}
+                 </div>
++                <div className={styles['field']}>
++                  <span className={styles['fieldLabel']}>{t('userAgent')}</span>
++                  <input
++                    className={styles['input']}
++                    type="text"
++                    value={draftUserAgent?.value ?? ''}
++                    placeholder={fallbackUserAgent?.value ?? t('userAgentPlaceholder')}
++                    aria-label={t('userAgent')}
++                    aria-invalid={userAgentInvalid}
++                    disabled={disabled}
++                    onChange={(event) => { setUserAgent(event.target.value) }}
++                  />
++                  {userAgentInvalid ? <p className={styles['error']}>{t('userAgentInvalid')}</p> : null}
++                </div>
+                 {/* The protocol sits beside the endpoint it describes, as it does
+                     on the create card. */}
+                 {ownsIdentity
 diff --git a/packages/client/ui-settings-models/src/client/locales.ts b/packages/client/ui-settings-models/src/client/locales.ts
-index 05289ab449..7beb78d0e7 100644
+index 365b4751eb..9e7243bd65 100644
 --- a/packages/client/ui-settings-models/src/client/locales.ts
 +++ b/packages/client/ui-settings-models/src/client/locales.ts
-@@ -62,6 +62,9 @@ export const en = {
+@@ -81,6 +81,9 @@ export const en = {
    baseUrlPlaceholder: '{url}',
    deepSeekBaseUrl: 'https://api.deepseek.com/anthropic (Default to use DEEPSEEK_BASE_URL)',
    deepSeekEndpointHint: 'Use an API endpoint compatible with Anthropic Messages.',
@@ -1752,7 +1929,7 @@ index 05289ab449..7beb78d0e7 100644
    retryPolicy: 'Retry policy',
    retryModeDefault: 'Default ({mode})',
    retryModeNormal: 'Transient errors',
-@@ -243,6 +246,9 @@ export const zh: { [Key in keyof typeof en]: string } = {
+@@ -281,6 +284,9 @@ export const zh: { [Key in keyof typeof en]: string } = {
    baseUrlPlaceholder: '{url}',
    deepSeekBaseUrl: 'https://api.deepseek.com/anthropic（默认使用环境 DEEPSEEK_BASE_URL）',
    deepSeekEndpointHint: '请填写兼容 Anthropic Messages 协议的 API 地址。',
@@ -1762,7 +1939,7 @@ index 05289ab449..7beb78d0e7 100644
    retryPolicy: '重试策略',
    retryModeDefault: '默认（{mode}）',
    retryModeNormal: '仅临时错误',
-@@ -421,6 +427,9 @@ export const ja = {
+@@ -478,6 +484,9 @@ export const ja = {
    'baseUrlPlaceholder': '{url}',
    'deepSeekBaseUrl': 'https://api.deepseek.com/anthropic (デフォルトはDEEPSEEK_BASE_URLを使用)',
    'deepSeekEndpointHint': 'Anthropic Messagesと互換性のあるAPIエンドポイントを使用してください。',
@@ -1772,7 +1949,7 @@ index 05289ab449..7beb78d0e7 100644
    'retryPolicy': '再試行ポリシー',
    'retryModeDefault': 'デフォルト ({mode})',
    'retryModeNormal': '一時的なエラーのみ',
-@@ -599,6 +608,9 @@ export const es = {
+@@ -675,6 +684,9 @@ export const es = {
    baseUrlPlaceholder: '{url}',
    deepSeekBaseUrl: 'https://api.deepseek.com/anthropic (Uso predeterminado DEEPSEEK_BASE_URL)',
    deepSeekEndpointHint: 'Utilice un punto final API compatible con Anthropic Messages.',
@@ -1782,7 +1959,7 @@ index 05289ab449..7beb78d0e7 100644
    retryPolicy: 'Política de reintentos',
    retryModeDefault: 'Predeterminado ({mode})',
    retryModeNormal: 'Errores transitorios',
-@@ -777,6 +789,9 @@ export const fr = {
+@@ -872,6 +884,9 @@ export const fr = {
    baseUrlPlaceholder: '{url}',
    deepSeekBaseUrl: 'https://api.deepseek.com/anthropic (par défaut, DEEPSEEK_BASE_URL est utilisé)',
    deepSeekEndpointHint: 'Utilisez un point de terminaison API compatible avec Anthropic Messages.',
@@ -1792,7 +1969,7 @@ index 05289ab449..7beb78d0e7 100644
    retryPolicy: 'Politique de nouvelle tentative',
    retryModeDefault: 'Par défaut ({mode})',
    retryModeNormal: 'Erreurs temporaires',
-@@ -955,6 +970,9 @@ export const de = {
+@@ -1069,6 +1084,9 @@ export const de = {
    baseUrlPlaceholder: '{url}',
    deepSeekBaseUrl: 'https://api.deepseek.com/anthropic (Standardmäßig wird DEEPSEEK_BASE_URL verwendet)',
    deepSeekEndpointHint: 'Verwenden Sie einen API-Endpunkt, der mit Anthropic Messages kompatibel ist.',
@@ -1802,17 +1979,17 @@ index 05289ab449..7beb78d0e7 100644
    retryPolicy: 'Wiederholungsrichtlinie',
    retryModeDefault: 'Standard ({mode})',
    retryModeNormal: 'Vorübergehende Fehler',
-@@ -1133,6 +1151,9 @@ export const ru = {
+@@ -1266,6 +1284,9 @@ export const ru = {
    baseUrlPlaceholder: '{url}',
    deepSeekBaseUrl: 'https://api.deepseek.com/anthropic (по умолчанию используется DEEPSEEK_BASE_URL)',
-   deepSeekEndpointHint: 'Используйте конечную точку API, совместимую с антропными сообщениями.',
+   deepSeekEndpointHint: 'Используйте конечную точку API, совместимую с Anthropic Messages.',
 +  userAgent: 'User-Agent',
 +  userAgentPlaceholder: 'По умолчанию (напр., cline/3.5.0)',
 +  userAgentInvalid: 'User-Agent должен быть в одну строку.',
    retryPolicy: 'Политика повторных попыток',
    retryModeDefault: 'По умолчанию ({mode})',
    retryModeNormal: 'Временные ошибки',
-@@ -1311,6 +1332,9 @@ export const pt = {
+@@ -1463,6 +1484,9 @@ export const pt = {
    baseUrlPlaceholder: '{url}',
    deepSeekBaseUrl: 'https://api.deepseek.com/anthropic (padrão para usar DEEPSEEK_BASE_URL)',
    deepSeekEndpointHint: 'Use um endpoint API compatível com Anthropic Messages.',
@@ -1823,7 +2000,7 @@ index 05289ab449..7beb78d0e7 100644
    retryModeDefault: 'Padrão ({mode})',
    retryModeNormal: 'Erros transitórios',
 diff --git a/packages/client/ui-settings-web-search/src/client/WebSearchCard.tsx b/packages/client/ui-settings-web-search/src/client/WebSearchCard.tsx
-index 76ea3f37bf..1e17bb6488 100644
+index 989e1aadc7..0b760a9faf 100644
 --- a/packages/client/ui-settings-web-search/src/client/WebSearchCard.tsx
 +++ b/packages/client/ui-settings-web-search/src/client/WebSearchCard.tsx
 @@ -32,6 +32,8 @@ type T = WebSearchCardProps['t']
@@ -1884,7 +2061,7 @@ index 76ea3f37bf..1e17bb6488 100644
        <section className={styles.section} aria-labelledby="plugin-config-web-fetch-section">
          <h4 id="plugin-config-web-fetch-section" className={styles.sectionTitle}>{t('fetchSection')}</h4>
 diff --git a/packages/client/ui-settings-web-search/src/client/index.ts b/packages/client/ui-settings-web-search/src/client/index.ts
-index 8e79b255ea..c25e01d417 100644
+index 28372ae080..7dd0065dfe 100644
 --- a/packages/client/ui-settings-web-search/src/client/index.ts
 +++ b/packages/client/ui-settings-web-search/src/client/index.ts
 @@ -20,7 +20,7 @@ import type {} from '@deepseek-ai/dsh-client-ui-renderer/client'
@@ -1905,190 +2082,103 @@ index 8e79b255ea..c25e01d417 100644
    ctx.effect(() => () => { card.dispose() }, 'ui-settings-web-search: form subscription')
    // The credentials the page reports are not part of any settings section, so
 diff --git a/packages/client/ui-settings-web-search/src/client/locales.ts b/packages/client/ui-settings-web-search/src/client/locales.ts
-index 51ed5ff1bb..4b70863c8d 100644
+index 2dd5559193..bc991e5716 100644
 --- a/packages/client/ui-settings-web-search/src/client/locales.ts
 +++ b/packages/client/ui-settings-web-search/src/client/locales.ts
-@@ -1,12 +1,12 @@
- /** Locale bundles for the web-search provider's settings page. */
- 
--import type { SettingsFormLabels } from '@deepseek-ai/dsh-client-ui-primitives/client'
-+import type { SettingsFormLabels } from '@deepseek-ai/dsh-client-ui-primitives'
- 
- /** Locale keys the page renders. */
+@@ -6,7 +6,7 @@ import type { SettingsFormLabels } from '@deepseek-ai/dsh-client-ui-primitives/c
  export type WebSearchSettingsLocaleKey =
    | 'title' | 'description' | 'searchSection' | 'fetchSection'
--  | 'providerDeepSeek' | 'providerLocal' | 'providerDeepSeekFetch' | 'providerMissing' | 'providerAuto' | 'searchAutoHint'
+   | 'providerDeepSeek' | 'providerLocal' | 'providerDeepSeekFetch' | 'providerMissing' | 'providerAuto' | 'searchAutoHint'
 -  | 'providerLegacy' | 'legacyKeyHint' | 'maxUses' | 'maxUsesHint' | 'invalidMaxUses'
-+  | 'providerDeepSeek' | 'providerLocal' | 'providerDeepSeekFetch' | 'providerMissing' | 'providerAuto'
 +  | 'providerLegacy' | 'providerTavily' | 'providerBrave' | 'pluginApiKeyHint' | 'legacyKeyHint' | 'maxUses' | 'maxUsesHint' | 'invalidMaxUses'
-   | 'providersFailed' | 'retry'
+   | 'providersFailed' | 'providersLoading' | 'retry'
    | 'pluginProviderHint' | 'searchGuide' | 'searchGuideUrl'
    | 'credential' | 'apiKeySet' | 'apiKeyUnsetApi'
-@@ -24,7 +24,10 @@ export const en: Record<WebSearchSettingsLocaleKey, string> = {
-   searchSection: 'Web search provider',
-   fetchSection: 'Web fetch provider',
-   providerDeepSeek: 'DeepSeek Search API',
--  providerLegacy: 'DeepSeek server-side search',
-+  providerLegacy: 'DeepSeek (legacy)',
+@@ -19,6 +19,9 @@ export type WebSearchSettingsLocaleKey =
+ 
+ /** English copy. */
+ export const en: Record<WebSearchSettingsLocaleKey, string> = {
 +  providerTavily: 'Tavily Search',
 +  providerBrave: 'Brave Search',
 +  pluginApiKeyHint: 'API key for this provider (or set {env} in the environment).',
-   legacyKeyHint: 'Uses the signed-in account on account-model requests; otherwise uses this API key ({ref}), shared with Models by default.',
-   maxUses: 'Maximum searches per request',
-   maxUsesHint: 'Maximum server-side searches per Messages request: a positive integer, default 5.',
-@@ -33,7 +36,6 @@ export const en: Record<WebSearchSettingsLocaleKey, string> = {
-   providerDeepSeekFetch: 'DeepSeek Fetch API',
-   providerMissing: '{id} (not loaded)',
-   providerAuto: 'Automatic',
--  searchAutoHint: "Follows the conversation's model: DeepSeek models use DeepSeek server-side search, which has no per-search charge; other models use DeepSeek Search API.",
-   providersFailed: "Couldn't load the provider list, so this menu may be incomplete.",
-   retry: 'Retry',
-   pluginProviderHint: 'Configure this provider in its own plugin settings.',
-@@ -72,7 +74,10 @@ export const zh: Record<WebSearchSettingsLocaleKey, string> = {
-   searchSection: '网页搜索提供方',
-   fetchSection: '网页获取提供方',
-   providerDeepSeek: 'DeepSeek Search API',
--  providerLegacy: 'DeepSeek 服务端搜索',
-+  providerLegacy: 'DeepSeek（旧版）',
+   title: 'Web search and fetch',
+   description: 'Choose the providers web search and web fetch use.',
+   searchSection: 'Web search provider',
+@@ -68,6 +71,9 @@ export const en: Record<WebSearchSettingsLocaleKey, string> = {
+ 
+ /** Simplified Chinese copy. */
+ export const zh: Record<WebSearchSettingsLocaleKey, string> = {
 +  providerTavily: 'Tavily 搜索',
 +  providerBrave: 'Brave 搜索',
 +  pluginApiKeyHint: '该提供方的 API 密钥（或在环境变量中设置 {env}）。',
-   legacyKeyHint: '账号模型发起的请求使用已登录账号；其他请求使用此 API Key（{ref}），默认与「模型」页共用',
-   maxUses: '单次请求最多搜索次数',
-   maxUsesHint: '每次 Messages 请求允许的服务端搜索次数上限，须为正整数，默认 5',
-@@ -81,7 +86,6 @@ export const zh: Record<WebSearchSettingsLocaleKey, string> = {
-   providerDeepSeekFetch: 'DeepSeek Fetch API',
-   providerMissing: '{id}（未加载）',
-   providerAuto: '自动选择',
--  searchAutoHint: '跟随当前会话的模型：DeepSeek 模型使用 DeepSeek 服务端搜索，搜索不按次收费；其他模型使用 DeepSeek Search API。',
-   providersFailed: '无法读取提供方列表，此菜单可能不完整',
-   retry: '重试',
-   pluginProviderHint: '请在该插件自己的设置中配置',
-@@ -129,7 +133,10 @@ export const ja = {
-   'searchSection': 'Web 検索プロバイダー',
-   'fetchSection': 'Web 取得プロバイダー',
-   'providerDeepSeek': 'DeepSeek Search API',
--  'providerLegacy': 'DeepSeek サーバー側検索',
-+  'providerLegacy': 'DeepSeek（旧版）',
+   title: '网页搜索与获取',
+   description: '选择网页搜索与网页获取使用的提供方。',
+   searchSection: '网页搜索提供方',
+@@ -126,6 +132,9 @@ export function formLabels(t: (key: WebSearchSettingsLocaleKey) => string): Sett
+ 
+ /** Japanese copy, checked against the English keys. */
+ export const ja = {
 +  'providerTavily': 'Tavily Search',
 +  'providerBrave': 'Brave Search',
 +  'pluginApiKeyHint': 'このプロバイダーの API キー（または環境変数 {env}）。',
-   'legacyKeyHint': 'アカウントモデルのリクエストではログイン中のアカウントを使い、それ以外ではこの API キー（{ref}、既定ではモデル設定と共有）を使います。',
-   'maxUses': 'リクエストごとの最大検索回数',
-   'maxUsesHint': 'Messages リクエストごとのサーバー側検索回数の上限です。正の整数で、既定値は 5 です。',
-@@ -138,7 +145,6 @@ export const ja = {
-   'providerDeepSeekFetch': 'DeepSeek Fetch API',
-   'providerMissing': '{id}（未読み込み）',
-   'providerAuto': '自動',
--  'searchAutoHint': '会話のモデルに従います。DeepSeek モデルでは検索ごとの料金がかからない DeepSeek サーバー側検索を、他のモデルでは DeepSeek Search API を使います。',
-   'providersFailed': 'プロバイダー一覧を読み込めなかったため、このメニューは不完全な可能性があります。',
-   'retry': '再試行',
-   'pluginProviderHint': 'このプロバイダーは、そのプラグイン自身の設定で構成してください。',
-@@ -177,7 +183,10 @@ export const es = {
-   searchSection: 'Proveedor de búsqueda web',
-   fetchSection: 'Proveedor de obtención web',
-   providerDeepSeek: 'DeepSeek Search API',
--  providerLegacy: 'Búsqueda en servidor de DeepSeek',
-+  providerLegacy: 'DeepSeek (heredado)',
+   'title': 'Web 検索と取得',
+   'description': 'Web 検索と Web 取得に使用するプロバイダーを選択します。',
+   'searchSection': 'Web 検索プロバイダー',
+@@ -175,6 +184,9 @@ export const ja = {
+ 
+ /** Spanish dictionary, checked against the English keys. */
+ export const es = {
 +  providerTavily: 'Tavily Search',
 +  providerBrave: 'Brave Search',
 +  pluginApiKeyHint: 'Clave de API de este proveedor (o configure {env}).',
-   legacyKeyHint: 'Las solicitudes del modelo de cuenta usan la cuenta conectada; las demás usan esta clave API ({ref}), compartida con Modelos de forma predeterminada.',
-   maxUses: 'Búsquedas máximas por solicitud',
-   maxUsesHint: 'Máximo de búsquedas del servidor por solicitud Messages: entero positivo, predeterminado 5.',
-@@ -186,7 +195,6 @@ export const es = {
-   providerDeepSeekFetch: 'DeepSeek Fetch API',
-   providerMissing: '{id} (no cargado)',
-   providerAuto: 'Automático',
--  searchAutoHint: 'Sigue el modelo de la conversación: los modelos de DeepSeek usan la búsqueda en servidor de DeepSeek, sin cargo por búsqueda; los demás modelos usan DeepSeek Search API.',
-   providersFailed: 'No se pudo cargar la lista de proveedores, por lo que este menú puede estar incompleto.',
-   retry: 'Reintentar',
-   pluginProviderHint: 'Configure este proveedor en la configuración de su propio complemento.',
-@@ -225,7 +233,10 @@ export const fr = {
-   searchSection: 'Fournisseur de recherche web',
-   fetchSection: 'Fournisseur de récupération web',
-   providerDeepSeek: 'DeepSeek Search API',
--  providerLegacy: 'Recherche côté serveur DeepSeek',
-+  providerLegacy: 'DeepSeek (ancienne version)',
+   title: 'Búsqueda y obtención web',
+   description: 'Elija los proveedores que usan la búsqueda web y la obtención web.',
+   searchSection: 'Proveedor de búsqueda web',
+@@ -224,6 +236,9 @@ export const es = {
+ 
+ /** French dictionary, checked against the English keys. */
+ export const fr = {
 +  providerTavily: 'Tavily Search',
 +  providerBrave: 'Brave Search',
 +  pluginApiKeyHint: 'Clé API de ce fournisseur (ou définissez {env}).',
-   legacyKeyHint: 'Les requêtes du modèle de compte utilisent le compte connecté ; les autres utilisent cette clé API ({ref}), partagée avec Modèles par défaut.',
-   maxUses: 'Recherches maximales par requête',
-   maxUsesHint: 'Maximum de recherches côté serveur par requête Messages : entier positif, 5 par défaut.',
-@@ -234,7 +245,6 @@ export const fr = {
-   providerDeepSeekFetch: 'DeepSeek Fetch API',
-   providerMissing: '{id} (non chargé)',
-   providerAuto: 'Automatique',
--  searchAutoHint: 'Suit le modèle de la conversation : les modèles DeepSeek utilisent la recherche côté serveur DeepSeek, sans frais par recherche ; les autres modèles utilisent DeepSeek Search API.',
-   providersFailed: 'Impossible de charger la liste des fournisseurs ; ce menu peut être incomplet.',
-   retry: 'Réessayer',
-   pluginProviderHint: 'Configurez ce fournisseur dans les paramètres de son propre plugin.',
-@@ -273,7 +283,10 @@ export const de = {
-   searchSection: 'Anbieter für Websuche',
-   fetchSection: 'Anbieter für Webabruf',
-   providerDeepSeek: 'DeepSeek Search API',
--  providerLegacy: 'DeepSeek-Serversuche',
-+  providerLegacy: 'DeepSeek (Legacy)',
+   title: 'Recherche et récupération web',
+   description: 'Choisissez les fournisseurs utilisés par la recherche web et la récupération web.',
+   searchSection: 'Fournisseur de recherche web',
+@@ -273,6 +288,9 @@ export const fr = {
+ 
+ /** German dictionary, checked against the English keys. */
+ export const de = {
 +  providerTavily: 'Tavily Search',
 +  providerBrave: 'Brave Search',
 +  pluginApiKeyHint: 'API-Schlüssel für diesen Anbieter (oder {env} in der Umgebung setzen).',
-   legacyKeyHint: 'Kontomodellanfragen verwenden das angemeldete Konto; andere verwenden diesen API-Schlüssel ({ref}), standardmäßig mit Modelle geteilt.',
-   maxUses: 'Maximale Suchen pro Anfrage',
-   maxUsesHint: 'Maximale serverseitige Suchen pro Messages-Anfrage: positive Ganzzahl, Standard 5.',
-@@ -282,7 +295,6 @@ export const de = {
-   providerDeepSeekFetch: 'DeepSeek Fetch API',
-   providerMissing: '{id} (nicht geladen)',
-   providerAuto: 'Automatisch',
--  searchAutoHint: 'Folgt dem Modell der Unterhaltung: DeepSeek-Modelle verwenden die DeepSeek-Serversuche ohne Kosten pro Suche; andere Modelle verwenden DeepSeek Search API.',
-   providersFailed: 'Die Anbieterliste konnte nicht geladen werden, daher ist dieses Menü möglicherweise unvollständig.',
-   retry: 'Erneut versuchen',
-   pluginProviderHint: 'Konfigurieren Sie diesen Anbieter in den Einstellungen seines eigenen Plugins.',
-@@ -321,7 +333,10 @@ export const ru = {
-   searchSection: 'Поставщик веб-поиска',
-   fetchSection: 'Поставщик загрузки веб-страниц',
-   providerDeepSeek: 'DeepSeek Search API',
--  providerLegacy: 'Серверный поиск DeepSeek',
-+  providerLegacy: 'DeepSeek (прежняя версия)',
+   title: 'Websuche und Webabruf',
+   description: 'Wählen Sie die Anbieter für Websuche und Webabruf.',
+   searchSection: 'Anbieter für Websuche',
+@@ -322,6 +340,9 @@ export const de = {
+ 
+ /** Russian dictionary, checked against the English keys. */
+ export const ru = {
 +  providerTavily: 'Tavily Search',
 +  providerBrave: 'Brave Search',
 +  pluginApiKeyHint: 'API-ключ этого поставщика (или задайте {env}).',
-   legacyKeyHint: 'Запросы модели аккаунта используют активный аккаунт; остальные — этот ключ API ({ref}), по умолчанию общий с настройками моделей.',
-   maxUses: 'Максимум поисков на запрос',
-   maxUsesHint: 'Максимум серверных поисков на запрос Messages: положительное целое, по умолчанию 5.',
-@@ -330,7 +345,6 @@ export const ru = {
-   providerDeepSeekFetch: 'DeepSeek Fetch API',
-   providerMissing: '{id} (не загружен)',
-   providerAuto: 'Автоматически',
--  searchAutoHint: 'Следует модели разговора: модели DeepSeek используют серверный поиск DeepSeek без платы за каждый поиск; остальные модели используют DeepSeek Search API.',
-   providersFailed: 'Не удалось загрузить список поставщиков, поэтому это меню может быть неполным.',
-   retry: 'Повторить',
-   pluginProviderHint: 'Настройте этого поставщика в настройках его собственного плагина.',
-@@ -369,7 +383,10 @@ export const pt = {
-   searchSection: 'Provedor de pesquisa na web',
-   fetchSection: 'Provedor de obtenção na web',
-   providerDeepSeek: 'DeepSeek Search API',
--  providerLegacy: 'Pesquisa no servidor da DeepSeek',
-+  providerLegacy: 'DeepSeek (legado)',
+   title: 'Веб-поиск и загрузка страниц',
+   description: 'Выберите провайдеров для веб-поиска и загрузки веб-страниц.',
+   searchSection: 'Провайдер веб-поиска',
+@@ -371,6 +392,9 @@ export const ru = {
+ 
+ /** Portuguese dictionary, checked against the English keys. */
+ export const pt = {
 +  providerTavily: 'Tavily Search',
 +  providerBrave: 'Brave Search',
 +  pluginApiKeyHint: 'Chave de API deste provedor (ou defina {env}).',
-   legacyKeyHint: 'Pedidos do modelo de conta usam a conta conectada; os demais usam esta chave API ({ref}), compartilhada com Modelos por padrão.',
-   maxUses: 'Máximo de pesquisas por pedido',
-   maxUsesHint: 'Máximo de pesquisas no servidor por pedido Messages: inteiro positivo, padrão 5.',
-@@ -378,7 +395,6 @@ export const pt = {
-   providerDeepSeekFetch: 'DeepSeek Fetch API',
-   providerMissing: '{id} (não carregado)',
-   providerAuto: 'Automático',
--  searchAutoHint: 'Segue o modelo da conversa: os modelos da DeepSeek usam a pesquisa no servidor da DeepSeek, sem cobrança por pesquisa; os outros modelos usam DeepSeek Search API.',
-   providersFailed: 'Não foi possível carregar a lista de provedores, por isso este menu pode estar incompleto.',
-   retry: 'Tentar novamente',
-   pluginProviderHint: 'Configure este provedor nas configurações do próprio plugin.',
+   title: 'Pesquisa e obtenção na web',
+   description: 'Escolha os provedores usados pela pesquisa na web e pela obtenção na web.',
+   searchSection: 'Provedor de pesquisa na web',
 diff --git a/packages/client/ui-settings-web-search/src/client/web-search-card-controller.ts b/packages/client/ui-settings-web-search/src/client/web-search-card-controller.ts
-index fc0ff636f3..10b21a1cf1 100644
+index dbddbab9fb..cacc19c0d8 100644
 --- a/packages/client/ui-settings-web-search/src/client/web-search-card-controller.ts
 +++ b/packages/client/ui-settings-web-search/src/client/web-search-card-controller.ts
-@@ -46,11 +46,17 @@ export const WEB_SEARCH_NS = 'web-search-deepseek'
+@@ -24,11 +24,17 @@ export const WEB_SEARCH_NS = 'web-search-deepseek'
  export const WEB_API_NS = 'web-deepseek-api'
  /** Namespace of the web service's provider selection. */
  export const WEB_NS = 'web'
@@ -2106,7 +2196,7 @@ index fc0ff636f3..10b21a1cf1 100644
    localFetch: 'http',
    apiFetch: 'deepseek-fetch-api',
  } as const
-@@ -71,7 +77,24 @@ const DEFAULT_API_KEY_REF = 'DEEPSEEK_API_KEY'
+@@ -49,7 +55,24 @@ const DEFAULT_API_KEY_REF = 'DEEPSEEK_API_KEY'
  const API_KEY_FIELD = 'legacyApiKey'
  
  /** Settings-section fields the face edits as text. */
@@ -2132,7 +2222,7 @@ index fc0ff636f3..10b21a1cf1 100644
  
  /** The legacy key control. */
  export type WebApiKeyField = 'legacyApiKey'
-@@ -196,6 +219,10 @@ export interface WebSearchCardState extends SettingsFormShell {
+@@ -176,6 +199,10 @@ export interface WebSearchCardState extends SettingsFormShell {
    maxUses: SettingsFieldState
    /** Legacy key control, present only while the legacy provider is selected. */
    legacyKey: WebApiKeyState | undefined
@@ -2143,7 +2233,7 @@ index fc0ff636f3..10b21a1cf1 100644
  }
  
  /** The registration-side face the page's slot entry injects. */
-@@ -237,6 +264,10 @@ export interface WebSearchCardScopes {
+@@ -217,6 +244,10 @@ export interface WebSearchCardScopes {
    api: SettingsFormScope<WebApiSettings>
    /** Legacy Messages search settings. */
    legacy: SettingsFormScope<WebLegacySettings>
@@ -2154,7 +2244,7 @@ index fc0ff636f3..10b21a1cf1 100644
  }
  
  /** What the credentials domain last reported for the legacy key control. */
-@@ -257,6 +288,8 @@ export class WebSearchCardController {
+@@ -237,6 +268,8 @@ export class WebSearchCardController {
    private readonly selection: SettingsFormModel<WebProviderSelection>
    private readonly api: SettingsFormModel<WebApiSettings>
    private readonly legacy: SettingsFormModel<WebLegacySettings>
@@ -2163,7 +2253,7 @@ index fc0ff636f3..10b21a1cf1 100644
    private readonly store: SnapshotStore<WebSearchCardState>
    private readonly unsubscribe: (() => void)[]
    private credential: CredentialState
-@@ -309,10 +342,28 @@ export class WebSearchCardController {
+@@ -290,10 +323,28 @@ export class WebSearchCardController {
          return Number.isInteger(value) && value >= 1 ? { kind: 'set', value } : undefined
        } },
      ])
@@ -2193,7 +2283,7 @@ index fc0ff636f3..10b21a1cf1 100644
        ...[scopes.web, scopes.api, scopes.legacy].map(scope => scope.subscribe(() => { this.queueCredentialRead() })),
        scopes.web.subscribe(() => {
          // The provider list comes from the web service; a Host that starts
-@@ -432,7 +483,8 @@ export class WebSearchCardController {
+@@ -413,7 +464,8 @@ export class WebSearchCardController {
  
    private projection(): WebSearchCardState {
      const primary = this.selection.shell()
@@ -2203,7 +2293,7 @@ index fc0ff636f3..10b21a1cf1 100644
      const shell: SettingsFormShell = {
        available: primary.available,
        writable: served.every(item => item.writable),
-@@ -466,6 +518,12 @@ export class WebSearchCardController {
+@@ -448,6 +500,12 @@ export class WebSearchCardController {
        messagesBaseURL: this.legacy.field('baseURL'),
        maxUses: this.legacy.field('maxUses'),
        legacyKey: this.keyShown() ? { ...this.selection.field(API_KEY_FIELD), ...this.credential } : undefined,
@@ -2216,7 +2306,7 @@ index fc0ff636f3..10b21a1cf1 100644
      }
    }
  
-@@ -581,9 +639,29 @@ export class WebSearchCardController {
+@@ -568,9 +626,29 @@ export class WebSearchCardController {
            this.legacy.actions().edit(field === 'messagesBaseURL' ? 'baseURL' : field, text)
            return
          }
@@ -2246,7 +2336,7 @@ index fc0ff636f3..10b21a1cf1 100644
          const form = field === 'messagesBaseURL' || field === 'maxUses' ? this.legacy : this.api
          form.actions().resetField(field === 'messagesBaseURL' ? 'baseURL' : field)
        },
-@@ -593,7 +671,7 @@ export class WebSearchCardController {
+@@ -580,7 +658,7 @@ export class WebSearchCardController {
        resolveText: text => this.ctx.locale.resolveText(text),
        save: () => { void this.save() },
        discard: () => {
@@ -2255,7 +2345,7 @@ index fc0ff636f3..10b21a1cf1 100644
        },
      }
    }
-@@ -636,8 +714,8 @@ export class WebSearchCardController {
+@@ -623,8 +701,8 @@ export class WebSearchCardController {
    private async save(): Promise<void> {
      const state = this.projection()
      if (!state.available || state.invalid || state.saving) return
@@ -2266,7 +2356,7 @@ index fc0ff636f3..10b21a1cf1 100644
        await form.save()
        if (form.shell().failed) return
      }
-@@ -664,6 +742,6 @@ export class WebSearchCardController {
+@@ -651,6 +729,6 @@ export class WebSearchCardController {
    dispose(): void {
      this.disposed = true
      for (const off of this.unsubscribe) off()
@@ -2291,7 +2381,7 @@ index 60a625630a..b4334b6052 100644
   * upstream (deepsuite theme/global.css) — supplied here so the composite
   * --dsw-font-* variables resolve and motion rides the upstream curve. Code
 diff --git a/packages/client/ui-tool/src/client/tool/components/ToolDetails.module.css b/packages/client/ui-tool/src/client/tool/components/ToolDetails.module.css
-index 9d2a53bdca..338536e0f3 100644
+index 9ba8f23b00..ee6eb89371 100644
 --- a/packages/client/ui-tool/src/client/tool/components/ToolDetails.module.css
 +++ b/packages/client/ui-tool/src/client/tool/components/ToolDetails.module.css
 @@ -14,6 +14,7 @@
@@ -2626,7 +2716,7 @@ index da2816f41a..bf5107151a 100644
  html,
  body,
 diff --git a/packages/computer-use/cua-mcp/cordis.patch.yml b/packages/computer-use/cua-mcp/cordis.patch.yml
-index 318b5073a7..1498f29596 100644
+index adb9a08d55..92bbaa8e6b 100644
 --- a/packages/computer-use/cua-mcp/cordis.patch.yml
 +++ b/packages/computer-use/cua-mcp/cordis.patch.yml
 @@ -61,13 +61,13 @@
@@ -2759,7 +2849,7 @@ index 436477c437..9035b51040 100644
        thinking: config.thinking,
        reasoningEffort: config.reasoningEffort,
 diff --git a/packages/llm/llm-deepseek/src/types.ts b/packages/llm/llm-deepseek/src/types.ts
-index 5718121bca..1554153c7a 100644
+index be339cb9c7..97214cc38d 100644
 --- a/packages/llm/llm-deepseek/src/types.ts
 +++ b/packages/llm/llm-deepseek/src/types.ts
 @@ -56,6 +56,12 @@ export interface DeepSeekCatalogModel {
@@ -2776,10 +2866,10 @@ index 5718121bca..1554153c7a 100644
    defaults: RequestDefaults
    /** Default per-request output cap; explicit request values win. */
 diff --git a/packages/llm/llm-pi-ai/src/adapter.ts b/packages/llm/llm-pi-ai/src/adapter.ts
-index 7aca96e099..565cd8ae65 100644
+index ba701a773e..8b79de174c 100644
 --- a/packages/llm/llm-pi-ai/src/adapter.ts
 +++ b/packages/llm/llm-pi-ai/src/adapter.ts
-@@ -264,7 +264,7 @@ function requestHeaderDiagnostic(error: unknown): string {
+@@ -230,7 +230,7 @@ function requestHeaderDiagnostic(error: unknown): string {
      : 'the contributing plugin threw a non-Error value; throw an Error with a safe diagnostic'
  }
  
@@ -2788,7 +2878,7 @@ index 7aca96e099..565cd8ae65 100644
  function requestHeaders(
    configured: Readonly<Record<string, string>> | undefined,
    options: GenerateOptions<string>,
-@@ -273,8 +273,9 @@ function requestHeaders(
+@@ -239,8 +239,9 @@ function requestHeaders(
  ): Record<string, string> {
    try {
      const initial = new Headers()
@@ -2800,7 +2890,7 @@ index 7aca96e099..565cd8ae65 100644
      const request: PiAiRequestHeaderContext = Object.freeze({
        provider: options.provider,
        model: options.model,
-@@ -283,7 +284,6 @@ function requestHeaders(
+@@ -249,7 +250,6 @@ function requestHeaders(
        ...options.purpose === undefined ? {} : { purpose: options.purpose },
      })
      const headers = prepare === undefined ? initial : prepare(request, initial)
@@ -2808,7 +2898,7 @@ index 7aca96e099..565cd8ae65 100644
      return Object.fromEntries(headers)
    } catch (error) {
      throw new LlmError(
-@@ -292,7 +292,6 @@ function requestHeaders(
+@@ -258,7 +258,6 @@ function requestHeaders(
      )
    }
  }
@@ -2817,10 +2907,10 @@ index 7aca96e099..565cd8ae65 100644
   * pi-ai-backed multi-provider adapter. Each operation reads the current
   * profiles, so a configuration change reaches the next request without a
 diff --git a/packages/llm/llm-pi-ai/src/config.ts b/packages/llm/llm-pi-ai/src/config.ts
-index f0ad4799fa..64054c2e92 100644
+index d4edf9dee6..1a3a57fa81 100644
 --- a/packages/llm/llm-pi-ai/src/config.ts
 +++ b/packages/llm/llm-pi-ai/src/config.ts
-@@ -164,7 +164,7 @@ export interface PiAiProviderProfile {
+@@ -159,7 +159,7 @@ export interface PiAiProviderProfile {
     * to answer instead.
     */
    defaultInput?: PiAiModality[]
@@ -2830,10 +2920,10 @@ index f0ad4799fa..64054c2e92 100644
    /** Provider-neutral pi-ai reasoning level. */
    reasoning?: ModelThinkingLevel
 diff --git a/packages/llm/llm-pi-ai/src/discovery.ts b/packages/llm/llm-pi-ai/src/discovery.ts
-index 428b0b7802..6db851c13c 100644
+index 30131d7ccc..d4c37a5e65 100644
 --- a/packages/llm/llm-pi-ai/src/discovery.ts
 +++ b/packages/llm/llm-pi-ai/src/discovery.ts
-@@ -369,7 +369,19 @@ export async function discoverModels(
+@@ -327,7 +327,19 @@ export async function discoverModels(
    const apiKey = supplied === undefined ? undefined : usableProbeKey(supplied)
    let response: Response
    try {
@@ -2854,7 +2944,7 @@ index 428b0b7802..6db851c13c 100644
      headers.set('accept', 'application/json')
      if (api === 'anthropic-messages') {
        headers.set('anthropic-version', ANTHROPIC_VERSION)
-@@ -379,7 +391,6 @@ export async function discoverModels(
+@@ -337,7 +349,6 @@ export async function discoverModels(
      } else if (apiKey !== undefined) {
        headers.set('authorization', `Bearer ${apiKey}`)
      }
@@ -2863,7 +2953,7 @@ index 428b0b7802..6db851c13c 100644
        method: 'GET',
        headers,
 diff --git a/packages/llm/llm-pi-ai/src/stream.ts b/packages/llm/llm-pi-ai/src/stream.ts
-index d15a5286f2..59d5c1efd8 100644
+index ea40302e0f..5b58e2495b 100644
 --- a/packages/llm/llm-pi-ai/src/stream.ts
 +++ b/packages/llm/llm-pi-ai/src/stream.ts
 @@ -79,7 +79,10 @@ function classifyPiAiError(message: string, status?: number, rawStopReason?: str
@@ -2921,10 +3011,10 @@ index dbb8876aa0..d8322dcb84 100644
  }
  
 diff --git a/packages/llm/llm/src/types.ts b/packages/llm/llm/src/types.ts
-index 75beaf5e7f..2a1352d46d 100644
+index e7f4db4e93..c755be905a 100644
 --- a/packages/llm/llm/src/types.ts
 +++ b/packages/llm/llm/src/types.ts
-@@ -315,6 +315,8 @@ export interface LlmModelDiscoveryRequest {
+@@ -325,6 +325,8 @@ export interface LlmModelDiscoveryRequest {
    api?: string
    /** Credential for this interrogation alone; the harness never stores it. */
    apiKey?: string
@@ -2942,7 +3032,7 @@ index 0000000000..2131a5c92f
 +/data/data/com.termux/files/home/deepseek-harness/packages/mcp/mcp-client
 \ No newline at end of file
 diff --git a/packages/session/session-persistence-jsonl/src/index.ts b/packages/session/session-persistence-jsonl/src/index.ts
-index d96acb8114..2b43b6391a 100644
+index 06c34e7ba0..2879563073 100644
 --- a/packages/session/session-persistence-jsonl/src/index.ts
 +++ b/packages/session/session-persistence-jsonl/src/index.ts
 @@ -14,7 +14,7 @@ import {
@@ -2954,7 +3044,7 @@ index d96acb8114..2b43b6391a 100644
  import { dirname, join, resolve } from 'node:path'
  import { performance } from 'node:perf_hooks'
  import { scheduler } from 'node:timers/promises'
-@@ -1439,6 +1439,13 @@ export class JsonlSessionPersistence extends SessionPersistence {
+@@ -1578,6 +1578,13 @@ export class JsonlSessionPersistence extends SessionPersistence {
      try {
        await link(tmp, finalPath)
        linked = true
@@ -2969,10 +3059,10 @@ index d96acb8114..2b43b6391a 100644
        // Remove an unpublished temp on failure. After publication, defer cleanup
        // until the directory entry is durable so cleanup cannot reject a live log.
 diff --git a/packages/session/session-persistence-jsonl/src/lease.ts b/packages/session/session-persistence-jsonl/src/lease.ts
-index 59dfe27fca..50ebc2bbaf 100644
+index 31f31cfb93..45266f3937 100644
 --- a/packages/session/session-persistence-jsonl/src/lease.ts
 +++ b/packages/session/session-persistence-jsonl/src/lease.ts
-@@ -28,21 +28,158 @@
+@@ -6,21 +6,158 @@
   * @module @deepseek-ai/dsh-session-persistence-jsonl/lease
   */
  
@@ -3133,7 +3223,7 @@ index 59dfe27fca..50ebc2bbaf 100644
  
  /** Whether a flock failure means another descriptor holds the lock. */
  function isLockContention(error: unknown): boolean {
-@@ -58,7 +195,7 @@ function isLockContention(error: unknown): boolean {
+@@ -36,7 +173,7 @@ function isLockContention(error: unknown): boolean {
  export class SessionWriteLease {
    private released = false
  
@@ -3142,7 +3232,7 @@ index 59dfe27fca..50ebc2bbaf 100644
  
    /**
     * Acquire the session directory's kernel write lock.
-@@ -82,16 +219,21 @@ export class SessionWriteLease {
+@@ -60,16 +197,21 @@ export class SessionWriteLease {
          if ((error as NodeJS.ErrnoException | null)?.code === 'EBUSY') throw new SessionAlreadyOwnedError(id)
          throw error
        }
@@ -3166,7 +3256,7 @@ index 59dfe27fca..50ebc2bbaf 100644
          } catch (error: unknown) {
            if (isLockContention(error)) throw new SessionAlreadyOwnedError(id)
            throw error
-@@ -102,7 +244,7 @@ export class SessionWriteLease {
+@@ -80,7 +222,7 @@ export class SessionWriteLease {
            throw error
          })
          if (current !== undefined && current.ino === held.ino && current.dev === held.dev) {
@@ -3175,7 +3265,7 @@ index 59dfe27fca..50ebc2bbaf 100644
          }
        } catch (error: unknown) {
          await handle.close()
-@@ -122,6 +264,7 @@ export class SessionWriteLease {
+@@ -100,6 +242,7 @@ export class SessionWriteLease {
     * the stable inode later lockers verify against. Idempotent.
     */
    async release(): Promise<void> {
@@ -3183,7 +3273,7 @@ index 59dfe27fca..50ebc2bbaf 100644
      if (this.released) return
      this.released = true
      /* v8 ignore start -- native Windows coverage exercises this platform branch; Linux covers the POSIX peer */
-@@ -130,6 +273,15 @@ export class SessionWriteLease {
+@@ -108,6 +251,15 @@ export class SessionWriteLease {
        return
      }
      /* v8 ignore stop */
@@ -3228,10 +3318,10 @@ index 0e6d232335..08341bf266 100644
    }
  
 diff --git a/packages/shell/tool-bash/src/index.ts b/packages/shell/tool-bash/src/index.ts
-index 969ded5644..3742eae86f 100644
+index 47662ee77a..47e0597eb6 100644
 --- a/packages/shell/tool-bash/src/index.ts
 +++ b/packages/shell/tool-bash/src/index.ts
-@@ -122,7 +122,10 @@ function validateCommandArgs(args: BashToolArgs): void {
+@@ -113,7 +113,10 @@ function validateCommandArgs(args: BashToolArgs): void {
  function validateBashArgs(args: BashToolArgs, effectiveMode: SandboxMode | undefined, advertised: AdvertisedArgs): void {
    validateCommandArgs(args)
    rejectUnadvertisedArgs(args, advertised)
@@ -3243,7 +3333,7 @@ index 969ded5644..3742eae86f 100644
    const justification = args.sandbox_permissions === undefined && args.justification?.trim() === ''
      ? undefined
      : args.justification
-@@ -304,6 +307,10 @@ export function apply(ctx: Context, config: Config = {}): void {
+@@ -291,6 +294,10 @@ export function apply(ctx: Context, config: Config = {}): void {
      host?: EscalationHost,
    ): Promise<SandboxMode> => {
      const effectiveMode = (standingPolicy as SandboxExecutionPolicy).mode
@@ -3281,7 +3371,7 @@ index 1b5c078ac6..4a03fa770d 100644
          if (member === false) return false
          if (member !== undefined) liveMember = member
 diff --git a/packages/subprocess/subprocess-local/src/terminal.ts b/packages/subprocess/subprocess-local/src/terminal.ts
-index 1f11b5d024..cdafb9bc8a 100644
+index 7b2c5baa74..a97406fe86 100644
 --- a/packages/subprocess/subprocess-local/src/terminal.ts
 +++ b/packages/subprocess/subprocess-local/src/terminal.ts
 @@ -175,7 +175,7 @@ export class LocalTerminalHandle implements SubprocessTerminalHandle {
@@ -3327,11 +3417,11 @@ index 7cb37f1be7..155546861f 100644
  /** Bash dialect default arguments (interactive, profile-free). */
  export const DEFAULT_BASH_ARGS = ['--noprofile', '--norc', '-i']
  /** Pwsh dialect default arguments (interactive host, profile-free). */
-diff --git a/packages/typert/generator/src/analyzer.ts b/packages/typert/generator/src/analyzer.ts
-index 4b62621939..80c721a312 100644
---- a/packages/typert/generator/src/analyzer.ts
-+++ b/packages/typert/generator/src/analyzer.ts
-@@ -824,7 +824,8 @@ class FaceAnalyzer {
+diff --git a/packages/typert/generator/src/compiler/analyzer.ts b/packages/typert/generator/src/compiler/analyzer.ts
+index fd31c2d99d..7f7d43a4f8 100644
+--- a/packages/typert/generator/src/compiler/analyzer.ts
++++ b/packages/typert/generator/src/compiler/analyzer.ts
+@@ -1003,7 +1003,8 @@ class FaceAnalyzer {
        if (moduleSymbol === undefined) continue
        for (const exported of this.checker.getExportsOfModule(moduleSymbol)) {
          const symbol = this.resolveSymbol(exported)
@@ -3341,7 +3431,7 @@ index 4b62621939..80c721a312 100644
          const aliases = exported === symbol || exported.name === symbol.name
            ? [exported.name]
            : [exported.name, symbol.name]
-@@ -3187,7 +3188,8 @@ function typertMode(node: ts.Node): 'object' | 'schema' | undefined {
+@@ -3367,7 +3368,8 @@ function typertMode(node: ts.Node): 'object' | 'schema' | undefined {
    return undefined
  }
  
@@ -3352,10 +3442,10 @@ index 4b62621939..80c721a312 100644
      && (ts.getTextOfJSDocComment(tag.comment) ?? '').trim().split(/\s+/, 1)[0] === 'service')
  }
 diff --git a/packages/util/file-operations/src/index.ts b/packages/util/file-operations/src/index.ts
-index d9ad570be2..ce985791f7 100644
+index b64c678281..c3cfcbcecb 100644
 --- a/packages/util/file-operations/src/index.ts
 +++ b/packages/util/file-operations/src/index.ts
-@@ -502,7 +502,28 @@ export async function fileOperation(
+@@ -511,7 +511,28 @@ export async function fileOperation(
          try {
            await (hooks.linkFile ?? fs.link)(tempPath, path)
          } catch (error) {
@@ -3386,7 +3476,7 @@ index d9ad570be2..ce985791f7 100644
        } else if (platform === 'win32' && existingDestination && hooks.replaceFile !== undefined) {
          try {
 diff --git a/packages/util/http-proxy/src/install.ts b/packages/util/http-proxy/src/install.ts
-index c8cafd4ac2..d187c2c1e4 100644
+index ace26467b9..3025c6ef02 100644
 --- a/packages/util/http-proxy/src/install.ts
 +++ b/packages/util/http-proxy/src/install.ts
 @@ -146,6 +146,14 @@ function writeProxyEnv(values: Readonly<Record<string, string | undefined>>): ()
@@ -3413,7 +3503,7 @@ index c8cafd4ac2..d187c2c1e4 100644
    // The HTTP/2 choice is the caller's: undici enables it by default, and a caller that cannot
    // tolerate an idle h2 session's informational `UND_ERR_INFO` error passes `allowH2: false`
    // instead of changing the process-wide default for every other outbound request.
-@@ -216,7 +224,7 @@ async function installGlobalProxy(policy: ProxyPolicy, options: DispatcherOption
+@@ -214,7 +222,7 @@ async function installGlobalProxy(policy: ProxyPolicy, options: DispatcherOption
      // user's own values return for the window and the outer install's come back when it ends. An
      // install underneath that proxied nothing published nothing, and there is nothing to put back.
      const restoreEnv = inheritedProxyEnv === undefined ? undefined : writeProxyEnv(inheritedProxyEnv)
@@ -3422,7 +3512,7 @@ index c8cafd4ac2..d187c2c1e4 100644
      const previous = undici.getGlobalDispatcher()
      const direct = new undici.Agent(h2Options(options))
      undici.setGlobalDispatcher(direct)
-@@ -231,7 +239,7 @@ async function installGlobalProxy(policy: ProxyPolicy, options: DispatcherOption
+@@ -229,7 +237,7 @@ async function installGlobalProxy(policy: ProxyPolicy, options: DispatcherOption
      }
    }
    const restoreEnv = applyPolicyEnv(policy)
@@ -3431,7 +3521,7 @@ index c8cafd4ac2..d187c2c1e4 100644
    const previousDispatcher = getGlobalDispatcher()
    const previousInstalled = installed
    const agent = await createPolicyDispatcher(policy, options)
-@@ -348,7 +356,7 @@ export async function createRouteDispatcher(
+@@ -345,7 +353,7 @@ export async function createRouteDispatcher(
    const { policy } = resolveProxyPolicy(env)
    const dispatcher = policy.source === 'none'
      ? await (async () => {
@@ -3472,7 +3562,7 @@ index e9ca71e636..59e2d4c7f7 100644
    return rgPathPromise
  }
 diff --git a/packages/web/web-fetch-http/src/provider.ts b/packages/web/web-fetch-http/src/provider.ts
-index 553a21c58e..ae942f75e2 100644
+index bd466878f5..71e8df678c 100644
 --- a/packages/web/web-fetch-http/src/provider.ts
 +++ b/packages/web/web-fetch-http/src/provider.ts
 @@ -117,8 +117,15 @@ export class HttpFetchProvider implements WebFetchProvider {
@@ -4059,7 +4149,7 @@ index 0000000000..35a9cde789
 +  ]
 +}
 diff --git a/packages/web/web/package.json b/packages/web/web/package.json
-index 824b06998f..6f6fc91d5a 100644
+index 3d0ce89a3f..ce17dc66b9 100644
 --- a/packages/web/web/package.json
 +++ b/packages/web/web/package.json
 @@ -56,7 +56,8 @@
