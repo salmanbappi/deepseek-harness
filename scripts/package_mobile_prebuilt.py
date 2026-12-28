@@ -449,7 +449,7 @@ console.log("[OK] esbuild --splitting emitted " + Object.keys(result.metafile.ou
 
     root_nm = os.path.join(work_dir, "node_modules")
     cli_nm = os.path.join(cli_dir, "node_modules")
-    keep_top = {"@deepseek-ai", "node-pty", "koffi", "@img", "@emnapi", "open", "@xterm"}
+    keep_top = {"@deepseek-ai", "node-pty", "koffi", "@img", "@emnapi", "open", "@xterm", "sharp", "detect-libc", "semver"}
     pruned = 0
     for item in os.listdir(root_nm):
         if item in keep_top or item.startswith("."):
@@ -668,18 +668,24 @@ module.exports.default = module.exports;
         with open(os.path.join(k_dir, "package.json"), "w", encoding="utf-8") as f:
             f.write(json.dumps({"name": "koffi", "version": "2.9.12", "main": "index.js", "type": "commonjs"}, indent=2))
 
-        print("[*] 5. Installing mobile @img/sharp-wasm32 and @emnapi/runtime...")
+        print("[*] 5. Installing mobile sharp, @img/sharp-wasm32, @emnapi/runtime, and pure-JS deps...")
         img_dir = os.path.join(root_nm, "@img")
         emnapi_dir = os.path.join(root_nm, "@emnapi")
         os.makedirs(img_dir, exist_ok=True)
         os.makedirs(emnapi_dir, exist_ok=True)
-        run(f'curl -fsSL https://registry.npmjs.org/@img/sharp-wasm32/-/sharp-wasm32-0.35.5.tgz | tar -xz -C "{img_dir}"')
-        shutil.rmtree(os.path.join(img_dir, "sharp-wasm32"), ignore_errors=True)
-        os.rename(os.path.join(img_dir, "package"), os.path.join(img_dir, "sharp-wasm32"))
-
-        run(f'curl -fsSL https://registry.npmjs.org/@emnapi/runtime/-/runtime-1.11.3.tgz | tar -xz -C "{emnapi_dir}"')
-        shutil.rmtree(os.path.join(emnapi_dir, "runtime"), ignore_errors=True)
-        os.rename(os.path.join(emnapi_dir, "package"), os.path.join(emnapi_dir, "runtime"))
+        for pkg_dest, pkg_url in (
+            (os.path.join(root_nm, "sharp"), "https://registry.npmjs.org/sharp/-/sharp-0.35.5.tgz"),
+            (os.path.join(img_dir, "sharp-wasm32"), "https://registry.npmjs.org/@img/sharp-wasm32/-/sharp-wasm32-0.35.5.tgz"),
+            (os.path.join(emnapi_dir, "runtime"), "https://registry.npmjs.org/@emnapi/runtime/-/runtime-1.11.3.tgz"),
+            (os.path.join(img_dir, "colour"), "https://registry.npmjs.org/@img/colour/-/colour-1.1.0.tgz"),
+            (os.path.join(root_nm, "detect-libc"), "https://registry.npmjs.org/detect-libc/-/detect-libc-2.1.2.tgz"),
+            (os.path.join(root_nm, "semver"), "https://registry.npmjs.org/semver/-/semver-7.8.6.tgz"),
+        ):
+            parent = os.path.dirname(pkg_dest)
+            os.makedirs(parent, exist_ok=True)
+            run(f'curl -fsSL {pkg_url} | tar -xz -C "{parent}"')
+            shutil.rmtree(pkg_dest, ignore_errors=True)
+            os.rename(os.path.join(parent, "package"), pkg_dest)
 
         print("[*] 6. Staging patched node-pty base package...")
         node_pty_tmp = tempfile.mkdtemp(prefix="dsh_node_pty_")

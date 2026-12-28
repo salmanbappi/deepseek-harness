@@ -91,11 +91,15 @@ jobs:
       - name: Build — Client TypeScript
         env:
           NODE_OPTIONS: "--max-old-space-size=7168"
+          DSH_CLIENT_VERSION: ${{ env.VERSION }}
+          DSH_CLIENT_COMMIT_HASH: ${{ github.sha }}
         run: pnpm run build:lib:client
 
       - name: Build — Web Frontend
         env:
           NODE_OPTIONS: "--max-old-space-size=7168"
+          DSH_CLIENT_VERSION: ${{ env.VERSION }}
+          DSH_CLIENT_COMMIT_HASH: ${{ github.sha }}
         run: pnpm run build:web
 
       # ── Package ───────────────────────────────────────────────────────────
